@@ -2,6 +2,14 @@
 :root {
   color-scheme: dark;
   --paper: #06161e;
+  --forest-light:
+    linear-gradient(0deg, #06161e, #061e2acf 12%, #05201c1a 39%, transparent 76%,#0a20365e),
+    radial-gradient(ellipse 48% 59% at 3% 11%,#041b2acc,transparent),
+    linear-gradient(90deg,#031b256b,transparent 37%,transparent 67%,#0321325c);
+  --pane-tint: #02142673;
+  --pane-light: linear-gradient(145deg,#bbf1ff14,transparent 30%,#03162414 80%),
+                linear-gradient(0deg,#02152332,transparent 52%,#00132338);
+  --pane-filter: blur(9px) saturate(1.08);
   --ink: #f4fafb;
   --muted: #bbd0d6;
   --line: #c6edfc26;
@@ -31,16 +39,14 @@ body {
               radial-gradient(ellipse 53% 58% at 0 20%, #114345, transparent), var(--paper);
   min-height: 100svh;
 }
+/* The same clearing continues behind long lists without stretching the artwork. */
 body:not(:has(.scenic-overview))::before {
   content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: min(95vh, 940px);
-  background: linear-gradient(110deg,#051923 0%,#05192395 55%,#061b286b),
-              linear-gradient(0deg,var(--paper),transparent 78%),
-              url('../assets/forest-clearing.webp') center / cover;
+  position: fixed;
+  inset: 0;
+  background: var(--heading-shade,linear-gradient(transparent,transparent)),var(--forest-light),
+              url('../assets/forest-clearing.webp') center 53% / cover no-repeat;
   pointer-events: none;
-  opacity: .56;
 }
 #app { position: relative; }
 :where(main, dialog, aside) { font-variant-numeric: tabular-nums; }
@@ -78,7 +84,10 @@ body:not(:has(.scenic-overview))::before {
   padding: 9px clamp(14px,1.4vw,30px);
   gap: 12px;
   border-radius: 24px;
-  --optic: #071e2ae0;
+  --optic: #03172978;
+  --glass-filter: blur(8px) saturate(1.06);
+  background: linear-gradient(115deg,#d3ffff0d,transparent 36%,#00172a26),var(--optic);
+  text-shadow: 0 1px 3px #001828cc;
 }
 .topbar .brand .pokeball, .pokeball {
   --ink: #14222e;
@@ -94,13 +103,20 @@ body:not(:has(.scenic-overview))::before {
   font-weight: 560;
   font-size: 14px;
 }
-.topbar nav button.active, .selected, .legend-focus[aria-pressed=true] {
+.selected, .legend-focus[aria-pressed=true] {
   color: var(--gold);
   background: linear-gradient(155deg,#ffe4a737,#ffd28b0d),#261d0b40;
   border-color: #ffdb8878;
   box-shadow: inset 0 1px 0 #fff3d15c, inset 0 -3px 12px #ffc3590a, 0 3px 8px #000f1d24;
 }
-.topbar nav button.active { font-weight: 720; }
+.topbar nav button.active {
+  font-weight: 720;
+  background: linear-gradient(155deg,#ffe8af29,#ffd37f09);
+  color: #ffebb7;
+  border-color: #ffe7ad94;
+  text-shadow: 0 1px 4px #001525;
+  box-shadow: inset 0 1px 0 #fff3d15c, inset 0 -3px 12px #ffc3590a, 0 3px 8px #000f1d24;
+}
 .topbar .header-actions .quick-find {
   background: linear-gradient(#efffff18,#d3ffff07);
   border: 1px solid #ceefff33;
@@ -119,12 +135,7 @@ main.scenic-overview { --gold: #ffe09a; --frost: #d1e2e7; }
   .field-layout { min-height: clamp(600px,calc(100svh - 84px),1020px); padding-block: clamp(16px,2.6vh,34px); }
   .topbar nav { flex-shrink: 1; }
 }
-.forest-scene::after {
-  background:
-    linear-gradient(0deg, #06161e, #061e2acf 12%, #05201c1a 39%, transparent 76%,#0a20365e),
-    radial-gradient(ellipse 48% 59% at 3% 11%,#041b2acc,transparent),
-    linear-gradient(90deg,#031b256b,transparent 37%,transparent 67%,#0321325c);
-}
+.forest-scene::after { background: var(--forest-light); }
 .scene-identity { text-shadow: 0 2px 5px #001625a8, 0 4px 18px #00162573; }
 .scene-id { color: var(--gold); font-variant-numeric: tabular-nums; }
 .scene-id::before { background: linear-gradient(90deg,#e8ad4a,var(--gold)); box-shadow: 0 0 10px #f8ca5982; }
@@ -178,10 +189,9 @@ main.scenic-overview { --gold: #ffe09a; --frost: #d1e2e7; }
 .research-sheet {
   isolation: isolate;
   border-radius: 28px;
-  --optic: #02142673;
-  --glass-filter: blur(9px) saturate(1.08);
-  background: linear-gradient(145deg,#bbf1ff14,transparent 30%,#03162414 80%),
-              linear-gradient(0deg,#02152332,transparent 52%,#00132338),var(--optic);
+  --optic: var(--pane-tint);
+  --glass-filter: var(--pane-filter);
+  background: var(--pane-light),var(--optic);
   text-shadow: 0 1px 3px #001521c9;
   color: var(--ink);
 }
@@ -261,7 +271,7 @@ main.scenic-overview { --gold: #ffe09a; --frost: #d1e2e7; }
 .show-compare { background: linear-gradient(#e7ffff20,#d4fbff0b); box-shadow: inset 0 1px #ffffff30; }
 
 
-/* Secondary views reuse the tint and edge lighting without per-card background blur. */
+/* Base surfaces, including the collection below the showcase. */
 .panel, .filters, .kpi, .pick, .card, .evo-node, .empty, .collection-insights > summary {
   color: var(--ink);
   background: var(--glaze),var(--surface);
@@ -273,6 +283,47 @@ main.scenic-overview { --gold: #ffe09a; --frost: #d1e2e7; }
   background: var(--glaze),#173643;
   border-color: #d8faff61;
   box-shadow: var(--shadow);
+}
+/* Keep a single frosted layer per surface. Nested controls use tint only. */
+main:not(.scenic-overview) {
+  --muted: #e0f0f5;
+  text-shadow: 0 1px 3px #001521c9;
+}
+main:not(.scenic-overview) > :is(.connection,.section-heading,.meta,.pager),
+main:not(.scenic-overview) + footer {
+  color: #f2fbff;
+  text-shadow: 0 1px 3px #001521, 0 2px 9px #001521;
+}
+main:not(.scenic-overview) :is(.card,.pick,.panel,.empty),
+main:not(.scenic-overview) > .filters {
+  background: var(--pane-light),var(--pane-tint);
+  border-color: #daffff52;
+  border-top-color: #e7fdff99;
+  box-shadow: var(--shadow), inset 1px 0 #e5ffff1c, inset 0 0 14px #e4fcff0b;
+  -webkit-backdrop-filter: var(--pane-filter);
+  backdrop-filter: var(--pane-filter);
+}
+main:not(.scenic-overview) .card.is-pinned { border-color: #ffdf93b8; }
+main:not(.scenic-overview) .evo-node { background: var(--glaze),#041c2945; }
+main:not(.scenic-overview) :is(.card,.evo-node):is(:hover,:focus-within) {
+  background-color: #092c447d;
+  border-color: #e3ffffb0;
+}
+main:not(.scenic-overview) :is(.card,.pick) button:not(.primary) { text-shadow: inherit; }
+/* Keep axes and small table values legible against bright clouds. */
+main:not(.scenic-overview) .panel { --pane-tint: #02142692; }
+@media (prefers-contrast: more) {
+  main:not(.scenic-overview) { --muted: white; }
+  main:not(.scenic-overview) :is(.card,.pick,.panel,.filters,.empty) { --pane-tint: #021426df; }
+}
+main:not(.scenic-overview) .pager button { background: #03172999; }
+@media (max-width:900px) {
+  /* In portrait the sky is directly under the heading instead of beside it. */
+  body:not(:has(.scenic-overview))::before {
+    --heading-shade: radial-gradient(ellipse 105% 42% at 40% 30%, #001729a8, transparent);
+  }
+  main:not(.scenic-overview) { --pane-filter: blur(5px) saturate(1.08); }
+  .topbar::after { inset-inline: 0; }
 }
 .section-heading h1 { font-weight: 780; letter-spacing: -.04em; }
 .eyebrow, .kpi strong, .score, .art .number, .card-bottom b { color: var(--gold); }
@@ -447,17 +498,6 @@ footer { color: var(--muted); }
   .sheet-actions .instrument-icon { display: none; }
   .sheet-link::after { content: none; }
 }
-/* Keep the existing dense surfaces outside the Overview showcase. */
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .topbar, .trail-thumbs, .compare-dock, dialog {
-    --glass-filter: none;
-    --surface: #102a38;
-    --optic: #0a212e;
-    --glaze: linear-gradient(transparent,transparent);
-  }
-  .sheet-reflection { display: none; }
-  .compact-stats { background: #0b222e; }
-}
 @media (prefers-reduced-motion: reduce), (pointer: coarse) {
   .sheet-reflection { display: none; }
 }
@@ -490,33 +530,29 @@ footer { color: var(--muted); }
   }
 }
 
-/* Scope the shared navigation tint to the forest view. */
-#app:has(> .scenic-overview) > .topbar {
-  --optic: #03172978;
-  --glass-filter: blur(8px) saturate(1.06);
-  background: linear-gradient(115deg,#d3ffff0d,transparent 36%,#00172a26),var(--optic);
-  text-shadow: 0 1px 3px #001828cc;
-}
-.topbar nav button:first-child[aria-current="page"] {
-  background: linear-gradient(155deg,#ffe8af29,#ffd37f09);
-  color: #ffebb7;
-  border-color: #ffe7ad94;
-  text-shadow: 0 1px 4px #001525;
-}
 .scenic-overview .stat-meter { background-color: #011b2859; }
 .scenic-overview .sheet-link { text-shadow: 0 1px 3px #031621; }
 .scenic-overview .sheet-actions button { text-shadow: none; }
 
-/* Keep more tint behind text when the browser requests it. The backdrop can
-   still be seen on Overview, without changing the other views or the tray. */
+/* Keep the same navigation across tabs when the browser requests more contrast. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  #app:has(> .scenic-overview) > .topbar { --optic: #03172994; }
-  .research-sheet { --optic: #02142687; }
+  .trail-thumbs, .compare-dock, dialog {
+    --glass-filter: none;
+    --surface: #102a38;
+    --optic: #0a212e;
+    --glaze: linear-gradient(transparent,transparent);
+  }
+  .compact-stats { background: #0b222e; }
+  .topbar { --optic: #03172994; }
+  :root { --pane-tint: #02142687; }
+  .sheet-reflection { display: none; }
   .stage-nav { background-color: #021a3066; }
   .scene-stage::after { background-color: #072c4221; }
 }
 @media (forced-colors: active) {
-  #app:has(> .scenic-overview) > .topbar, .research-sheet, .scene-stage::after, .stage-nav {
+  body:not(:has(.scenic-overview))::before { display: none; }
+  .topbar, .research-sheet, .scene-stage::after, .stage-nav,
+  main:not(.scenic-overview) :is(.card,.pick,.panel,.filters,.empty,.evo-node) {
     background: Canvas;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
