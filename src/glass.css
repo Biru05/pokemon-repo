@@ -338,12 +338,30 @@ input:focus, select:focus { border-color: var(--aqua); }
 td, th { border-bottom-color: var(--line); }
 th { background: #e0faff0c; color: #d8e8ed; }
 tbody tr:hover { background: #d4feff0a; }
-.matrix th, .matrix td { border-color: #102732; }
-.matrix .x0 { background: #060f1b; color: #d7dfef; }
-.matrix .x05 { background: #694c27; color: #ffe4a8; }
-.matrix .x1 { background: #28404d; color: #c6d9e3; }
-.matrix .x2 { background: #155b53; color: #bafbea; }
-.matrix .match-row th, .matrix .match-header { background: #42606b; color: white; }
+/* Compare and Type Lab use the same damage key, from the defender's perspective. */
+main .def-chip[data-damage="weak"], .matrix .x2 { --damage: #ffb2a5; }
+main .def-chip[data-damage="resisted"], .matrix .x05 { --damage: #83efda; }
+main .def-chip[data-damage="immune"], .matrix .x0 { --damage: #cdbbff; }
+main .def-chip, .matrix :is(.x0,.x05,.x2) {
+  background: color-mix(in srgb,var(--damage) 15%,#061d2a);
+  color: var(--damage);
+}
+main .def-chip {
+  border: 1px solid color-mix(in srgb,var(--damage) 32%,transparent);
+  border-radius: 10px;
+  font-weight: 600;
+}
+main .def-chip b { color: var(--ink); }
+.legend-focus[aria-pressed="true"] {
+  background: #8debd920;
+  border-color: var(--aqua);
+  color: var(--ink);
+}
+.matrix th, .matrix td { border-color: #0b2330; }
+.matrix th { background: #183844; color: #e2f5fa; }
+.matrix .x1 { background: #102c39b3; color: #abc3cc; font-weight: 500; }
+.matrix .match-row th, .matrix .match-header { background: #365560; color: white; }
+.matrix .match-col, .matrix .match-row td { box-shadow: inset 0 0 0 1px #bcefffa6; }
 .matrix .match-cross { box-shadow: inset 0 0 0 2px var(--gold)!important; }
 .matrix button:focus-visible { outline-color: var(--gold); }
 .compare-dock, dialog { --optic: #061926da; border-radius: 22px; }
