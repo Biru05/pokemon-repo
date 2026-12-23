@@ -139,7 +139,7 @@ main.scenic-overview {
 }
 .forest-scene::before,
 .forest-scene::after { content: ''; position: absolute; inset: 0; z-index: -1; }
-.forest-scene::before { background: url('../assets/forest-clearing.png') center 53% / cover no-repeat; }
+.forest-scene::before { background: url('../assets/forest-clearing.webp') center 53% / cover no-repeat; }
 .forest-scene::after {
   background:
     linear-gradient(0deg, #071f23 0%, #081f23cc 15%, #08271f42 37%, #0c232216 72%),
@@ -175,7 +175,8 @@ main.scenic-overview {
   text-shadow: 0 3px 18px #0413176b;
 }
 .scene-id {
-  display: flex;
+  display: inline-flex;
+  vertical-align: middle;
   align-items: center;
   gap: 10px;
   color: #ffe094;
@@ -249,7 +250,7 @@ main.scenic-overview {
 .stat-4 { --stat: #68dfbb; }
 .stat-5 { --stat: #76d7ff; }
 .meter { color: var(--stat); }
-.meter path:nth-child(2) { transition: stroke-dashoffset .5s var(--ease); filter: drop-shadow(0 0 4px currentColor); }
+.meter path:nth-child(2) { filter: drop-shadow(0 0 4px currentColor); }
 .meter text { font-weight: 800; font-size: 15px; letter-spacing: 1px; fill: #eefcff; }
 .stage-place, .stage-place:hover {
   position: absolute;
@@ -281,15 +282,17 @@ main.scenic-overview {
 .stage-place::before {
   position: absolute;
   content: '';
-  bottom: -5%;
-  height: 16%;
-  left: 12%;
-  right: 12%;
-  background: radial-gradient(ellipse, #001115ab, transparent 67%);
+  bottom: -4%;
+  height: 14%;
+  left: 7%;
+  right: 7%;
+  background:
+    radial-gradient(ellipse 32% 26% at 50% 62%, #001517d9, transparent),
+    radial-gradient(ellipse 50% 50% at 50% 54%, #02192299, transparent);
+  opacity: calc(1 - .24 * var(--depth));
   border-radius: 50%;
   pointer-events: none;
 }
-.stage-place[aria-current=false]:hover img { filter: drop-shadow(0 0 9px #c8fff6); }
 .stage-nav {
   position: absolute;
   z-index: 2;
@@ -380,7 +383,7 @@ main.scenic-overview {
 .stat-line { display: grid; grid-template-columns: 6.5em 1fr 2em; gap: 12px; align-items: center; font-size: 14px; font-weight: 500; }
 .stat-line b { text-align: right; }
 .stat-meter { background: #cee8eb26; border-radius: 6px; }
-.stat-meter i { display: block; height: 7px; background: var(--stat); transform-origin: left; border-radius: 6px; transition: transform .5s var(--ease); }
+.stat-meter i { display: block; height: 7px; background: var(--stat); transform-origin: left; border-radius: 6px; }
 .sheet-scale, .research-sheet .sheet-note { color: #b3cdcb; font-size: 12px; margin: 0; line-height: 1.5; }
 .sheet-section { border-top: 1px solid #d0f5ff26; margin-top: 17px; padding-top: 13px; }
 .sheet-link { padding: 7px 0 7px 10px; color: var(--gold); border: none; background: transparent; font-size: 13px; }
@@ -472,7 +475,7 @@ main.scenic-overview {
   .showcase-area {
     background: linear-gradient(to top,#071f23 0%,#071f23d6 13%,#072e230c 44%),
       radial-gradient(ellipse at 5% 0%,#051d22cc,transparent 65%),
-      url('../assets/forest-clearing.png') center / cover;
+      url('../assets/forest-clearing.webp') center / cover;
   }
   .scene-orbit { margin-top: -20px; min-height: 52cqw; }
   .stage-place { width: 38cqw; }
@@ -497,8 +500,6 @@ main.scenic-overview {
   .scene-id { font-size: 12px; letter-spacing: 1.3px; }
   .scene-orbit { min-height: 57cqw; margin-top: 0; }
   .stage-nav { top: 14%; }
-  .meter text { display: none; }
-  .meter path { stroke-width: 11; }
   .trail-thumbs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .trail-thumb:first-child, .trail-thumb:last-child { display: none; }
   .trail-thumb { padding: 5px 2px 6px; }
@@ -525,7 +526,7 @@ main.scenic-overview {
   .stage-nav { top: 10%; }
   .stage-place { width: 43cqw; }
   .stage-place .game-sprite { image-rendering: auto; }
-  .stage-place img { filter: drop-shadow(0 3px 4px #001d2759); }
+  .stage-place img { filter: brightness(calc(1 - var(--depth) * .16)) drop-shadow(0 3px 4px #001d2759); }
   .trail-thumb img { width: 42px; height: 42px; }
   .trail-thumb span { font-size: 11px; }
   .research-sheet { width: calc(100% - 20px); border-radius: 16px; padding: 16px; }
@@ -548,4 +549,65 @@ main.scenic-overview {
   .topbar .header-actions { gap: 12px; }
   .trail-thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .trail-thumb:nth-child(2), .trail-thumb:nth-child(6) { display: none; }
+}
+
+/* Form identity and a readable key for the rim on narrow screens. */
+.scene-variant {
+  display: inline-block;
+  margin-left: 12px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #09252cd9;
+  color: #b3ffed;
+  font-size: 13px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.scene-variant[hidden] { display: none; }
+.trail-thumb { position: relative; overflow: hidden; }
+.thumb-form {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  border-radius: 5px;
+  padding: 2px 4px;
+  color: #ccfff7;
+  background: #0a2930ee;
+  font-size: clamp(10px, 1.35cqw, 12px);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.trail-thumb:has(.thumb-form) img { padding-top: 10px; }
+.trail-thumb[aria-current=true] .thumb-form { color: #102c31; background: #ffe398; }
+.compact-stats { display: none; }
+@container (max-width: 700px) {
+  .meter text { display: none; }
+  .meter path { stroke-width: 11; }
+  .compact-stats {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin: 0 0 10px;
+    background: #07252bea;
+    border: 1px solid #b3ffed30;
+    border-radius: 12px;
+    font-variant-numeric: tabular-nums;
+    padding: 8px 0;
+    text-align: center;
+  }
+  .compact-stats > div + div { border-left: 1px solid #ceffef24; }
+  .compact-stats span { display: block; font-size: 11px; font-weight: 750; color: var(--stat); }
+  .compact-stats b { font-size: 16px; color: white; }
+  .scene-id { letter-spacing: 1px; }
+  .scene-variant { margin-left: 7px; font-size: 12px; }
+}
+@container (max-width: 410px) {
+  .scene-id::before { width: 14px; }
+  .scene-id { gap: 5px; font-size: 11px; }
+  .thumb-form { right: 0; top: 0; width: 100%; padding-inline: 0; font-size: 10px; }
+  .trail-thumb:has(.thumb-form) img { padding-top: 13px; }
+  .trail-thumb:has(.thumb-form) span { font-size: 10px; }
+}
+@media (hover: hover) {
+  .stage-place[aria-current=false]:hover img { filter: drop-shadow(0 0 9px #c8fff6); }
 }

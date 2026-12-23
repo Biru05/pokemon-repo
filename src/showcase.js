@@ -73,12 +73,25 @@
       }));
     }
 
-    // The six meters span equal horizontal intervals of the visible rim.
+    // Measure distance along the projected ellipse so equal stats occupy equal arcs.
     const front = x => 120 + 115 * Math.sqrt(1 - ((x - 500) / 470) ** 2);
+    const lengths = [0];
+    for (let x = 59; x <= 942; x++) {
+      lengths.push(lengths.at(-1) + Math.hypot(1, front(x) - front(x - 1)));
+    }
+    function xAt(length) {
+      const i = lengths.findIndex(d => d >= length);
+      if (i < 0) return 942;
+      if (i === 0) return 58;
+      return 57 + i + (length - lengths[i - 1]) / (lengths[i] - lengths[i - 1]);
+    }
+    const gap = 16;
+    const span = (lengths.at(-1) + gap) / stats.length - gap;
     const meters = stats.map((key, i) => {
-      const left = 58 + 150 * i;
-      const right = left + 134;
-      const mid = (left + right) / 2;
+      const origin = (span + gap) * i;
+      const left = xAt(origin);
+      const right = xAt(origin + span);
+      const mid = xAt(origin + span / 2);
       const path = `M${left} ${front(left)} A470 115 0 0 0 ${right} ${front(right)}`;
       const group = svgNode('g', {class: 'meter stat-' + i});
       const track = svgNode('path', {d: path, fill: 'none', stroke: '#466168', 'stroke-width': 8});
@@ -107,7 +120,7 @@
   }
 
   // Keep both the neighbours and the featured artwork mounted during a turn.
-  function create(stage, rows, start, stats, onSelection, onProfile) {
+  function create(stage, rows, start, stats, onSelection, onProfile, onRest = () => {}) {
     const disc = platform(stats);
     stage.append(disc.deck);
     const places = new Map();
@@ -155,96 +168,164 @@
       return place;
     }
 
-    function paint() {
-      const visible = new Set();
-      const center = Math.round(position);
-      for (let seat = center - 2; seat <= center + 2; seat++) {
-        const offset = seat - position;
-        const distance = Math.abs(offset);
-        if (distance >= 1.84) continue;
-        // On a long jump, carry the old centre out alongside the chosen result.
-        let row = rows[wrap(seat)];
-        if (jump && seat === jump.seat) row = jump.row;
-        visible.add(row.Name);
-        if (!places.has(row.Name)) places.set(row.Name, makePlace(row));
-        const place = places.get(row.Name);
-        const active = seat === selected;
-        const button = place.button;
-        // A shallow orbit gives the side positions depth, then continues offstage.
-        const theta = Math.min(distance, 1) * seatAngle;
-        const depth = (1 - Math.cos(theta)) / (1 - Math.cos(seatAngle));
-        const side = Math.sin(theta) * orbitRadius + Math.max(0, distance - 1) * exitSlope;
-        const size = 1 - .53 * depth - Math.max(0, distance - 1) * .28;
-        const x = Math.sign(offset) * side * 100;
-        const y = (floorY - 300 - depth * 45) / 10;
-        button.style.transform = `translate3d(calc(-50% + ${x}cqw), ${y}cqw, 0) scale(${size})`;
-        button.style.zIndex = String(10 - Math.round(distance * 4));
-        const fade = Math.min(1, (1.84 - distance) / .84);
-        button.style.opacity = String(jump && seat === jump.seat ? fade * (1 - distance) : fade);
-        button.style.setProperty('--depth', depth);
-        if (place.active !== active) {
-          place.active = active;
-          button.setAttribute('aria-label', (active ? 'Open profile for ' : 'Select ') + row.Name);
-          button.setAttribute('aria-current', String(active));
+    // Arrow input queues destinations. The displayed record follows the nearest seat.
+    const warm = new Map();
+    function preload(center) {
+      const wanted = new Set();
+      if (!navigator.connection?.saveData) {
+        for (const step of [-2, -1, 0, 1, 2]) {
+          const name = rows[wrap(center + step)].Name;
+          wanted.add(window.POKEMON_IMAGES[name]);
+          if (moving()) wanted.add(window.POKEMON_ANIMATED[name]);
         }
-        const inactive = Math.abs(seat - selected) > 1;
-        if (button.inert !== inactive) button.inert = inactive;
       }
+      for (const src of warm.keys()) if (!wanted.has(src)) warm.delete(src);
+      for (const src of wanted) {
+        if (!src || warm.has(src)) continue;
+        const img = new Image();
+        img.fetchPriority = 'low';
+        img.src = src;
+        warm.set(src, img);
+      }
+    }
+
+    let target = start;
+    let velocity = 0;
+    let lastTime = 0;
+    let lastRest = start;
+    function paint(blend = 0) {
+      const visible = new Set();
+      const center = jump && blend >= .5 ? jump.to : Math.round(position);
+      const direction = jump ? Math.sign(jump.to - position) : 0;
+      function layer(origin, opacity, shift, primary) {
+        const nearest = Math.round(origin);
+        for (let seat = nearest - 2; seat <= nearest + 2; seat++) {
+          const offset = seat - origin;
+          const distance = Math.abs(offset);
+          if (distance >= 1.84) continue;
+          const row = rows[wrap(seat)];
+          visible.add(row.Name);
+          if (!places.has(row.Name)) places.set(row.Name, makePlace(row));
+          const place = places.get(row.Name);
+          const active = primary && seat === center;
+          const button = place.button;
+          const theta = Math.min(distance, 1) * seatAngle;
+          const depth = (1 - Math.cos(theta)) / (1 - Math.cos(seatAngle));
+          const side = Math.sin(theta) * orbitRadius + Math.max(0, distance - 1) * exitSlope;
+          const size = (1 - .53 * depth - Math.max(0, distance - 1) * .28) * (.83 + .17 * opacity);
+          const x = Math.sign(offset) * side * 100 + shift;
+          const y = (floorY - 300 - depth * 45) / 10;
+          button.style.transform = `translate3d(calc(-50% + ${x}cqw), ${y}cqw, 0) scale(${size})`;
+          button.style.zIndex = String((primary ? 20 : 10) - Math.round(distance * 4));
+          button.style.opacity = String(opacity * Math.min(1, (1.84 - distance) / .84));
+          button.style.setProperty('--depth', depth);
+          if (place.active !== active) {
+            place.active = active;
+            button.setAttribute('aria-label', (active ? 'Open profile for ' : 'Select ') + row.Name);
+            button.setAttribute('aria-current', String(active));
+          }
+          const inactive = !primary || Math.abs(seat - center) > 1;
+          if (button.inert !== inactive) button.inert = inactive;
+        }
+      }
+      // If search interrupts a turn, align the old trio by the crossover.
+      const remaining = Math.max(0, 1 - 2 * blend);
+      const oldCenter = Math.round(position);
+      const outgoing = oldCenter + (position - oldCenter) * remaining ** 2;
+      layer(outgoing, 1 - blend, -direction * blend * 10, blend < .5);
+      if (jump) layer(jump.to, blend, direction * (1 - blend) * 10, blend >= .5);
       for (const [name, item] of places) {
         if (visible.has(name)) continue;
         item.button.remove();
         places.delete(name);
       }
-      disc.turn(-position * 18);
+      disc.turn(-position * 18 - direction * blend * 18);
+      if (center !== selected) {
+        selected = center;
+        const row = rows[wrap(center)];
+        disc.display(row);
+        onSelection(row, wrap(center));
+        preload(center);
+      }
+    }
+
+    function finish() {
+      cancelAnimationFrame(animation);
+      animation = velocity = 0;
+      jump = null;
+      position = target;
+      paint();
+      if (lastRest !== selected) {
+        lastRest = selected;
+        onRest(rows[wrap(selected)]);
+      }
+    }
+
+    function tick(now) {
+      animation = 0;
+      if (!stage.isConnected) return;
+      const dt = Math.max(0, Math.min(.05, (now - lastTime) / 1000));
+      lastTime = now;
+      if (jump) {
+        // Keep both trios mounted while the destination artwork loads and fades in.
+        const incoming = places.get(rows[wrap(jump.to)].Name);
+        if (!incoming.img.complete && now < jump.deadline) jump.start = now;
+        const t = Math.max(0, Math.min(1, (now - jump.start) / 300));
+        paint(t * t * (3 - 2 * t));
+        if (t < 1) {
+          animation = requestAnimationFrame(tick);
+          return;
+        }
+        position = jump.to;
+        jump = null;
+        paint();
+        settle();
+        return;
+      }
+      // Exact critically damped motion keeps its velocity when input repeats.
+      const error = position - target;
+      const rate = 16;
+      const decay = Math.exp(-rate * dt);
+      const slope = velocity + rate * error;
+      position = target + (error + slope * dt) * decay;
+      velocity = (velocity - slope * rate * dt) * decay;
+      if (Math.abs(position - target) < .002 && Math.abs(velocity) < .04) return finish();
+      paint();
+      animation = requestAnimationFrame(tick);
     }
 
     function settle() {
-      cancelAnimationFrame(animation);
-      const from = position;
-      const distance = selected - from;
-      if (!moving() || Math.abs(distance) < .001) {
-        position = selected;
-        jump = null;
+      if (!moving()) return finish();
+      if (jump) return;
+      if (Math.abs(position - target) < .002) return finish();
+      if (Math.abs(target - position) > 3.75) {
+        velocity = 0;
+        const start = performance.now();
+        jump = {to: target, start, deadline: start + 220};
         paint();
-        return;
       }
-      const startTime = performance.now();
-      const duration = Math.min(680, 290 + Math.abs(distance) * 260);
-      function tick(now) {
-        if (!stage.isConnected) return;
-        const t = Math.min(1, Math.max(0, (now - startTime) / duration));
-        const ease = 1 - (1 - t) ** 3 * (1 + 2 * t);
-        position = from + distance * ease;
-        if (jump && t === 1) jump = null;
-        paint();
-        if (t < 1) animation = requestAnimationFrame(tick);
+      if (!animation) {
+        lastTime = performance.now();
+        animation = requestAnimationFrame(tick);
       }
-      animation = requestAnimationFrame(tick);
     }
 
     function go(delta) {
       gesture = null;
       stage.classList.remove('is-dragging');
-      if (delta) {
-        // A distant search result gets one entrance, even across the wrap point.
-        jump = null;
-        if (Math.abs(delta) > 3) {
-          position = selected + delta - Math.sign(delta);
-          jump = {seat: position, row: rows[wrap(selected)]};
-        } else if (Math.abs(selected + delta - position) > 3) {
-          position = selected + delta - Math.sign(delta) * 3;
-        }
-        selected += delta;
-        const row = rows[wrap(selected)];
-        disc.display(row);
-        onSelection(row, wrap(selected));
-      }
+      target += delta;
       settle();
     }
 
     function select(name) {
       const index = rows.findIndex(row => row.Name === name);
       if (index === -1) return;
+      // A second explicit choice replaces the old destination.
+      if (jump) {
+        position = selected;
+        jump = null;
+      }
+      target = selected;
       let delta = index - wrap(selected);
       if (Math.abs(delta) > rows.length / 2) delta -= Math.sign(delta) * rows.length;
       go(delta);
@@ -255,7 +336,7 @@
       dragged = false;
       gesture = {
         id: event.pointerId, x: event.clientX, y: event.clientY,
-        width: stage.clientWidth, time: event.timeStamp, initial: position
+        width: stage.clientWidth, lastX: event.clientX, lastTime: event.timeStamp, speed: 0
       };
     });
     stage.addEventListener('pointermove', event => {
@@ -264,36 +345,53 @@
       const dy = event.clientY - gesture.y;
       if (!dragged) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 7) return;
-        if (Math.abs(dy) >= Math.abs(dx)) {
-          gesture = null;
-          return;
-        }
-        if (!event.buttons) {
+        if (Math.abs(dy) >= Math.abs(dx) || !event.buttons) {
           gesture = null;
           return;
         }
         dragged = true;
+        cancelAnimationFrame(animation);
+        animation = velocity = 0;
+        if (jump) position = selected;
         jump = null;
+        target = selected;
+        gesture.initial = position;
         stage.setPointerCapture(event.pointerId);
         stage.classList.add('is-dragging');
-        cancelAnimationFrame(animation);
-        gesture.initial = position;
       }
+      const ms = Math.max(1, event.timeStamp - gesture.lastTime);
+      const speed = (gesture.lastX - event.clientX) / ms;
+      gesture.speed = .3 * gesture.speed + .7 * speed;
+      gesture.lastTime = event.timeStamp;
+      gesture.lastX = event.clientX;
       if (!moving()) return;
-      const shift = Math.max(-1.25, Math.min(1.25, dx / (gesture.width * .36)));
+      const shift = Math.max(-2, Math.min(2, dx / (gesture.width * .36)));
       position = gesture.initial - shift;
       paint();
     });
 
     function release(event) {
       if (gesture?.id !== event.pointerId) return;
-      stage.classList.remove('is-dragging');
-      const dx = event.clientX - gesture.x;
-      const fast = Math.abs(dx) / Math.max(1, event.timeStamp - gesture.time) > .42;
-      const threshold = fast ? 18 : Math.min(76, gesture.width * .13);
-      const committed = dragged && event.type === 'pointerup' && Math.abs(dx) >= threshold;
+      const drag = gesture;
       gesture = null;
-      if (dragged) go(committed ? -Math.sign(dx) : 0);
+      if (!dragged) return;
+      stage.classList.remove('is-dragging');
+      if (event.type === 'pointerup') {
+        const dx = drag.x - event.clientX;
+        const speed = event.timeStamp - drag.lastTime > 85 ? 0 : drag.speed;
+        const flick = speed * Math.sign(dx) > .42;
+        if (Math.abs(dx) >= (flick ? 18 : Math.min(76, drag.width * .13))) {
+          const steps = Math.abs(dx) / (drag.width * .36);
+          const projected = steps + (flick ? Math.abs(speed) * 100 / (drag.width * .36) : 0);
+          const count = moving() ? Math.min(3, Math.max(1, Math.round(projected))) : 1;
+          target += Math.sign(dx) * count;
+          if (speed * (target - position) > 0) {
+            velocity = Math.sign(speed) * Math.min(12, Math.abs(speed) * 1000 / (drag.width * .36),
+              16 * Math.abs(target - position));
+          }
+        }
+      }
+      settle();
     }
     stage.addEventListener('pointerup', release);
     stage.addEventListener('pointercancel', release);
@@ -309,11 +407,17 @@
     }, true);
 
     disc.display(rows[start]);
+    preload(start);
     paint();
     return {
       select, go,
       syncMotion() {
+        preload(selected);
         for (const place of places.values()) updateArt(place);
+        if (gesture && dragged) {
+          gesture = null;
+          stage.classList.remove('is-dragging');
+        }
         settle();
       }
     };

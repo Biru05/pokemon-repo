@@ -103,7 +103,73 @@ function drawScene(scene) {
   const trailHeading = add(el('div', 'trail-heading'), hint, touchHint, count);
   const thumbs = el('div', 'trail-thumbs');
   add(trail, trailHeading, thumbs);
-  add(showcaseArea, identity, orbit, trail);
+  const compact = el('div', 'compact-stats');
+  compact.setAttribute('aria-hidden', 'true');
+  const readings = ['HP', 'ATK', 'DEF', 'SP. A', 'SP. D', 'SPE'].map((key, i) => {
+    const value = el('b');
+    compact.append(add(el('div', 'stat-' + i), el('span', '', key), value));
+    return value;
+  });
+  add(showcaseArea, identity, orbit, compact, trail);
+
+  // Keep the full database name for lookups, profiles and assistive technology.
+  function formLabel(full) {
+    const parts = full.match(/^(.+?)-\s*(.+) (Forme|Cloak|Mode|Size)$/);
+    if (parts) return [parts[1], parts[2], parts[2] + ' ' + parts[3]];
+    if (full.startsWith('Mega ')) {
+      const species = full.slice(5).replace(/ [XY]$/, '');
+      const form = 'Mega' + full.slice(5 + species.length);
+      return [species, form, form];
+    }
+    return [full, '', ''];
+  }
+  const variant = el('span', 'scene-variant');
+  identifier.after(variant);
+  const tiles = new Map();
+  function updateTrail(slot, initial) {
+    const wanted = new Set();
+    const animate = !initial && window.AtlasMotion?.active();
+    const old = new Map();
+    for (const [key, tile] of tiles) {
+      if (animate) old.set(key, tile.getBoundingClientRect());
+      for (const effect of tile.getAnimations()) effect.cancel();
+    }
+    for (let step = -3; step <= 3; step++) {
+      const q = rows[(slot + step + rows.length) % rows.length];
+      wanted.add(q.Name);
+      let thumb = tiles.get(q.Name);
+      if (!thumb) {
+        thumb = button('', () => showcase.select(q.Name), 'trail-thumb');
+        thumb.setAttribute('aria-label', 'Show ' + q.Name + ' in carousel');
+        thumb.title = q.Name;
+        const [species, form] = formLabel(q.Name);
+        add(thumb, image(q.Name), el('span', '', species));
+        if (form) thumb.append(el('b', 'thumb-form', form));
+        tiles.set(q.Name, thumb);
+      }
+      thumb.setAttribute('aria-current', String(step === 0));
+      const at = thumbs.children[step + 3];
+      if (at !== thumb) thumbs.insertBefore(thumb, at || null);
+    }
+    for (const [key, tile] of tiles) {
+      if (!wanted.has(key)) {
+        tile.remove();
+        tiles.delete(key);
+      }
+    }
+    if (!animate) return;
+    const positions = Array.from(tiles, ([key, tile]) => [tile, old.get(key), tile.getBoundingClientRect()]);
+    for (const [tile, before, after] of positions) {
+      if (!after.width) continue;
+      const dx = before?.width ? before.left - after.left : 0;
+      if (Math.abs(dx) < 1 && before?.width) continue;
+      tile.animate([
+        {transform: `translateX(${dx}px)`, opacity: before?.width ? 1 : 0},
+        {transform: 'none', opacity: 1}
+      ], {duration: 155, easing: 'ease-out'});
+    }
+  }
+
 
   const panel = el('aside', 'research-sheet');
   const score = el('strong', 'stat-total');
@@ -148,8 +214,12 @@ function drawScene(scene) {
     sceneName = p.Name;
     const generation = ['I', 'II', 'III', 'IV', 'V', 'VI'][p.Generation - 1];
     identifier.textContent = `#${String(p.Dex).padStart(3, '0')}   /   Generation ${generation}`;
-    name.textContent = p.Name;
-    name.classList.toggle('long-form', p.Name.length > 14);
+    const [species, , form] = formLabel(p.Name);
+    variant.hidden = !form;
+    variant.textContent = form;
+    name.textContent = species;
+    name.setAttribute('aria-label', p.Name);
+    name.classList.toggle('long-form', species.length > 12);
     typeList.replaceChildren(...p.types.map(type => {
       const tag = el('span', 'scene-type', type);
       tag.style.setProperty('--badge', colors[type]);
@@ -158,6 +228,7 @@ function drawScene(scene) {
     hear.hidden = !window.AtlasAudio?.available(p);
     panel.setAttribute('aria-label', p.Name + ' field notes');
     score.textContent = p.Total;
+    readings.forEach((value, i) => { value.textContent = p[stats[i]]; });
     for (const {key, value, fill} of bars) {
       value.textContent = p[key];
       fill.style.transform = `scaleX(${p[key] / 255})`;
@@ -199,25 +270,20 @@ function drawScene(scene) {
     }
 
     count.textContent = `${String(slot + 1).padStart(3, '0')} / ${rows.length}`;
-    thumbs.replaceChildren();
-    for (let step = -3; step <= 3; step++) {
-      const q = rows[(slot + step + rows.length) % rows.length];
-      const thumb = button('', () => showcase.select(q.Name), 'trail-thumb');
-      thumb.setAttribute('aria-current', String(step === 0));
-      thumb.setAttribute('aria-label', 'Show ' + q.Name + ' in carousel');
-      thumb.title = q.Name;
-      add(thumb, image(q.Name), el('span', '', q.Name));
-      thumbs.append(thumb);
-    }
+    updateTrail(slot, initial);
     if (returnToFamily) (family.querySelector('[aria-pressed=true]') || stage).focus({preventScroll:true});
     if (returnToTrail) thumbs.querySelector('[aria-current=true]').focus({preventScroll:true});
-    if (!initial) {
-      window.AtlasAudio?.cry(p);
+    if (!initial) window.AtlasAudio?.stop();
+  }
+
+  function announce(p) {
+    if (!modal.open) {
+      if (window.AtlasAudio?.available(p)) window.AtlasAudio.cry(p);
       $('#scene-announcer').textContent = `${p.Name}, ${p.types.join(' and ')}. Base stat total ${p.Total}.`;
     }
   }
 
-  showcase = window.AtlasShowcase.create(stage, rows, index, stats, display, detail);
+  showcase = window.AtlasShowcase.create(stage, rows, index, stats, display, detail, announce);
   display(current, index, true);
 }
 
