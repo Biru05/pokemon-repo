@@ -560,3 +560,49 @@ footer { color: var(--muted); }
   }
   .dial-reflections { display: none; }
 }
+
+/* A shared outer edge for navigation, the stage, and the data below it.
+   Limit expansion on short displays because the dial scales with its width. */
+@media (min-width: 901px) {
+  #app {
+    --frame: min(95%, clamp(1500px, calc(115svh + 550px), 2020px));
+  }
+  .topbar, .field-layout, .scenic-overview .collection-insights,
+  main:not(.scenic-overview), footer {
+    width: var(--frame);
+    max-width: none;
+    margin-inline: auto;
+  }
+  .field-layout, .scenic-overview .collection-insights,
+  main:not(.scenic-overview), footer {
+    padding-inline: 0;
+  }
+  .field-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(330px, 27%, 510px);
+  }
+  .research-sheet {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .research-sheet .stat-grid { flex-grow: 2; align-items: center; }
+  .research-sheet .sheet-section {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex-grow: 1;
+  }
+}
+@media (max-width: 900px) {
+  .scenic-overview { --gutter: 14px; }
+  .scenic-overview .research-sheet,
+  .scenic-overview .collection-insights {
+    width: calc(100% - 2 * var(--gutter));
+    max-width: none;
+    margin-inline: auto;
+  }
+  .scenic-overview .collection-insights { padding-inline: 0; }
+}
+@media (max-width: 510px) {
+  .scenic-overview { --gutter: 10px; }
+}
