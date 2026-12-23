@@ -28,28 +28,206 @@ function chart(parent,spec,onClick){const c=el('div','chart');parent.appendChild
 function kpistrip(rows,parent=main){const b=el('div','kpis');const avg=rows.length?Math.round(rows.reduce((a,p)=>a+p.Total,0)/rows.length):'—';const best=rows.slice().sort((a,b)=>b.Total-a.Total)[0];[[rows.length,'Pokémon forms',new Set(rows.map(p=>p.Dex)).size+' unique species'],[new Set(rows.flatMap(p=>p.types)).size,'Types represented','Dual types count toward both types'],[avg,'Average stat total','Mean across the filtered forms'],[best?best.Total:'—','Highest stat total',best?best.Name:'No matching Pokémon']].forEach(([v,l,d])=>{add(b,add(el('div','kpi'),el('small','',l),el('strong','',v),el('span','',d)));});parent.appendChild(b);}
 
 let sceneName='Charizard',collectionExpanded=false;
-const sceneFeatured=['Charizard','Pikachu','Blastoise','Venusaur','Gengar','Dragonite','Eevee','Lucario','Gardevoir','Mewtwo','Snorlax','Lapras','Scizor','Arcanine','Gyarados','Bulbasaur','Charmander','Squirtle','Raichu','Vaporeon','Jolteon','Flareon'];
+const sceneFeatured=['Charmander','Squirtle','Bulbasaur','Charizard','Pikachu','Blastoise','Venusaur','Gengar','Dragonite','Eevee','Lucario','Gardevoir','Mewtwo','Snorlax','Lapras','Scizor','Arcanine','Gyarados','Raichu','Vaporeon','Jolteon','Flareon'];
 function sceneCollection(){const featured=sceneFeatured.map(n=>db.pokemon.find(p=>p.Name===n)).filter(Boolean);return [...featured,...db.pokemon.filter(p=>!sceneFeatured.includes(p.Name)).sort((a,b)=>a.Dex-b.Dex||a.Name.localeCompare(b.Name))];}
-function syncSceneMotion(){const n=document.querySelector('.scene-pokemon');if(!n)return;const moving=window.AtlasMotion?AtlasMotion.active():true;const src=moving&&n.getAttribute('data-animated')||n.getAttribute('data-static');if(n.getAttribute('src')!==src)n.src=src;n.classList.toggle('pixel-sprite',moving&&!!n.getAttribute('data-animated'));const label=document.querySelector('.sprite-mode');if(label)label.textContent=moving&&n.getAttribute('data-animated')?'ANIMATED GAME SPRITE':moving?'ARTWORK IN MOTION':'STILL ARTWORK';}
-function sceneFamily(name){const family=new Set([name]);let changed=true;while(changed){changed=false;db.evolution.forEach(e=>{if(family.has(e['Evolving from'])||family.has(e['Evolving to']))for(const n of [e['Evolving from'],e['Evolving to']])if(!family.has(n)){family.add(n);changed=true;}});}return db.pokemon.filter(p=>family.has(p.Name)).sort((a,b)=>a.Dex-b.Dex||a.Name.localeCompare(b.Name));}
-function drawScene(scene){
- const rows=sceneCollection(),p=rows.find(p=>p.Name===sceneName)||rows[0];if(!p)return;sceneName=p.Name;const index=rows.indexOf(p);scene.replaceChildren();scene.style.setProperty('--scene-accent',colors[p.types[0]]||'#d92c3b');
- const choose=(name,focus)=>{if(window.AtlasAudio)AtlasAudio.cry(rows.find(p=>p.Name===name));sceneName=name;drawScene(scene);const next=scene.querySelector(focus||'.trail-thumb[aria-current=true]');if(next)next.focus({preventScroll:true});const live=document.getElementById('scene-announcer');if(live)live.textContent=name+' selected. Base stat total '+rows.find(p=>p.Name===name).Total+'.';};
- const top=el('div','scene-top');const ribbon=el('div','dex-ribbon');add(ribbon,add(el('div','dex-id'),el('small','','POKÉDEX NO.'),el('strong','',String(p.Dex).padStart(3,'0'))),add(el('div','dex-name'),el('span','scene-eyebrow','FIELD RESEARCH · GENERATION '+p.Generation),el('h1','',p.Name),el('div','scene-total','BASE STAT TOTAL '+p.Total)),tags(p));
- const selector=el('div','scene-selector');add(selector,pokemonPicker('Find Pokémon',name=>choose(name,'.scene-search'),'scene-search'));add(top,ribbon,selector);scene.appendChild(top);
- if(p.Dex===25){const hear=button('Hear Pikachu',()=>{if(window.AtlasAudio)AtlasAudio.cry(p);},'hear-cry');hear.setAttribute('aria-label','Hear Pikachu voice');selector.appendChild(hear);}
- const core=el('div','scene-core');const left=el('div','scene-left');
- const wood=el('section','wood-board');wood.setAttribute('aria-label',p.Name+' base stats');add(wood,el('h2','','TRAINER’S FIELD NOTES'),el('p','wood-note','Base stats · shared scale 0–255'));
- const statgrid=el('div','wood-stats');stats.forEach(st=>{const row=el('div','wood-stat');add(row,add(el('div','wood-stat-label'),el('span','',statLabels[st]),el('b','',p[st])));const track=el('div','track'),fill=el('i');fill.style.width=p[st]/255*100+'%';add(track,fill);row.appendChild(track);statgrid.appendChild(row);});add(wood,statgrid);const acts=el('div','wood-actions');add(acts,button('Full profile',()=>detail(p.Name)),button('Compare',()=>openComparison(p.Name)));wood.appendChild(acts);left.appendChild(wood);
- const def=el('section','field-matchups');add(def,el('h2','','Know your matchups'),el('p','','Incoming damage · abilities excluded'));const weak=defense(p.types).filter(r=>r.Multiplier>1).sort((a,b)=>b.Multiplier-a.Multiplier);const immune=defense(p.types).filter(r=>r.Multiplier===0);const chips=el('div','scene-damage');weak.forEach(r=>{const chip=el('span','damage-chip');chip.style.setProperty('--chip-color',colors[r.Type]);add(chip,el('span','',r.Type),el('b','',r.Multiplier+'×'));chips.appendChild(chip);});if(!weak.length)chips.appendChild(el('span','meta','No type weaknesses recorded.'));def.appendChild(chips);if(immune.length)def.appendChild(el('div','scene-immunity','Immune to '+immune.map(r=>r.Type).join(' / ')));add(def,button('Open Type Lab',()=>{def1=p.types[0];def2=p.types[1]||'None';goto('Type Lab');},'type-lab-link'));left.appendChild(def);
- const figure=el('div','scene-figure');const prev=button('‹',()=>choose(rows[(index-1+rows.length)%rows.length].Name,'.scene-prev'),'scene-arrow scene-prev');prev.setAttribute('aria-label','Previous Pokémon in carousel');const next=button('›',()=>choose(rows[(index+1)%rows.length].Name,'.scene-next'),'scene-arrow scene-next');next.setAttribute('aria-label','Next Pokémon in carousel');
- const creature=el('div','creature-platform');add(creature,el('div','creature-shadow'));const sprite=image(p.Name,'scene-pokemon');sprite.loading='eager';sprite.setAttribute('data-static',sprite.src);const gif=(window.POKEMON_ANIMATED||{})[p.Name];if(gif)sprite.setAttribute('data-animated',gif);sprite.addEventListener('error',()=>{if(sprite.getAttribute('data-animated')){sprite.removeAttribute('data-animated');sprite.hidden=false;sprite.src=sprite.getAttribute('data-static');syncSceneMotion();}});creature.appendChild(sprite);add(figure,prev,creature,next);const caption=add(el('div','scene-figure-caption'),el('span','sprite-mode',''),el('span','',p.Name+' · '+p.types.join(' / ')));figure.appendChild(caption);add(core,left,figure);scene.appendChild(core);
- const bottom=el('div','scene-bottom');const family=sceneFamily(p.Name),familybox=el('section','scene-family');add(familybox,el('h2','','Evolution family'),el('p','',family.length>1?'Select a portrait to meet its next form.':'No evolution links recorded for this form.'));const portraits=el('div','family-portraits');family.slice(0,8).forEach(relative=>{const b=button('',()=>choose(relative.Name,'.family-portrait[aria-pressed=true]'),'family-portrait');b.setAttribute('aria-label','Select '+relative.Name+' from evolution family');b.setAttribute('aria-pressed',String(relative.Name===p.Name));add(b,image(relative.Name),el('span','',relative.Name));portraits.appendChild(b);});familybox.appendChild(portraits);if(family.length>8)familybox.appendChild(button('View all '+family.length+' family members',()=>{evo=p.Name;goto('Evolution');}));add(bottom,el('div','forest-caption',db.pokemon.length+' forms · '+new Set(db.pokemon.map(p=>p.Dex)).size+' species · Explore the uploaded collection'),familybox);scene.appendChild(bottom);
- const trail=el('section','carousel-trail');trail.setAttribute('aria-label','Pokémon carousel selectors');add(trail,add(el('div','trail-heading'),el('span','','CHOOSE YOUR NEXT PARTNER'),el('span','',String(index+1).padStart(2,'0')+' / '+rows.length)));const thumbs=el('div','trail-thumbs');const offset=Math.max(0,Math.min(rows.length-7,index-3));rows.slice(offset,offset+7).forEach(q=>{const b=button('',()=>choose(q.Name,'.trail-thumb[aria-current=true]'),'trail-thumb');b.setAttribute('aria-current',String(q.Name===p.Name));b.setAttribute('aria-label','Show '+q.Name+' in carousel');add(b,image(q.Name),el('span','',q.Name));thumbs.appendChild(b);});trail.appendChild(thumbs);scene.appendChild(trail);syncSceneMotion();if(window.AtlasMotion)AtlasMotion.detail(scene);
+function createFamilyIndex() {
+  // Baby Pokémon can have higher Pokédex numbers than their evolutions.
+  const parent = new Map();
+  const children = new Map();
+  for (const link of db.evolution) {
+    const from = link['Evolving from'];
+    const to = link['Evolving to'];
+    parent.set(to, from);
+    if (!children.has(from)) children.set(from, new Set());
+    children.get(from).add(to);
+  }
+  const pokemon = new Map(db.pokemon.map(row => [row.Name, row]));
+  return function familyOf(name) {
+    const ancestors = new Set();
+    let root = name;
+    while (parent.has(root) && !ancestors.has(root)) {
+      ancestors.add(root);
+      root = parent.get(root);
+    }
+    const family = new Set([root]);
+    for (const relative of family) {
+      for (const child of children.get(relative) || []) family.add(child);
+    }
+    return [...family].map(n => pokemon.get(n)).filter(Boolean);
+  };
 }
+let showcase = null;
+
+function syncSceneMotion() {
+  showcase?.syncMotion();
+}
+
+function quickFind() {
+  if (tab !== 'Overview' || modal.open) return openPalette();
+  openPalette(name => {
+    showcase.select(name);
+    const stage = main.querySelector('.scene-stage');
+    stage.focus({preventScroll: true});
+    if (stage.getBoundingClientRect().bottom < 120) window.scrollTo(0, 0);
+  });
+}
+
+function drawScene(scene) {
+  const rows = sceneCollection();
+  const familyOf = createFamilyIndex();
+  const index = Math.max(0, rows.findIndex(p => p.Name === sceneName));
+  const field = el('div', 'field-layout');
+  const showcaseArea = el('div', 'showcase-area');
+  const identity = el('div', 'scene-identity');
+  const identifier = el('div', 'scene-id');
+  const name = el('h1');
+  const typeList = el('div', 'scene-types');
+  const hear = button('Hear Pikachu', () => window.AtlasAudio?.cry(current), 'hear-cry');
+  add(identity, identifier, name, add(el('div', 'scene-badges'), typeList, hear));
+
+  const stage = el('div', 'scene-stage');
+  stage.tabIndex = 0;
+  stage.setAttribute('role', 'group');
+  stage.setAttribute('aria-label', 'Pokémon showcase. Drag or use the left and right arrow keys.');
+  const previous = button('', () => showcase.go(-1), 'stage-nav stage-prev');
+  const next = button('', () => showcase.go(1), 'stage-nav stage-next');
+  previous.setAttribute('aria-label', 'Previous Pokémon in carousel');
+  next.setAttribute('aria-label', 'Next Pokémon in carousel');
+  const orbit = add(el('div', 'scene-orbit'), stage, previous, next);
+
+  const trail = el('section', 'carousel-trail');
+  trail.setAttribute('aria-label', 'Pokémon carousel selectors');
+  const count = el('span', 'trail-count');
+  const hint = el('span', 'trail-hint', 'Drag or use the arrow keys');
+  const touchHint = el('span', 'trail-touch', 'Swipe to browse');
+  const trailHeading = add(el('div', 'trail-heading'), hint, touchHint, count);
+  const thumbs = el('div', 'trail-thumbs');
+  add(trail, trailHeading, thumbs);
+  add(showcaseArea, identity, orbit, trail);
+
+  const panel = el('aside', 'research-sheet');
+  const score = el('strong', 'stat-total');
+  const header = add(el('div', 'sheet-heading'), el('h2', '', 'Base stats'),
+    add(el('div', 'sheet-total'), el('span', '', 'Total'), score));
+  const grid = el('div', 'stat-grid');
+  const bars = stats.map((key, i) => {
+    const value = el('b');
+    const fill = el('i');
+    const meter = add(el('span', 'stat-meter'), fill);
+    const label = el('span', 'stat-key', statLabels[key]);
+    add(grid, add(el('div', 'stat-line stat-' + i), label, meter, value));
+    return {key, value, fill};
+  });
+  const statScale = el('div', 'sheet-scale', 'Bars and platform share a 0–255 scale.');
+  const weaknesses = el('div', 'scene-damage');
+  const immunities = el('p', 'immunities');
+  const lab = button('Type Lab', () => {
+    [def1, def2 = 'None'] = current.types;
+    goto('Type Lab');
+  }, 'sheet-link');
+  const matchups = add(el('section', 'sheet-section'),
+    add(el('div', 'sheet-heading'), el('h2', '', 'Weaknesses'), lab),
+    weaknesses, immunities, el('p', 'sheet-note', 'Incoming damage before abilities'));
+  const family = el('div', 'family-portraits');
+  const evolutions = button('View path', () => {
+    evo = current.Name;
+    goto('Evolution');
+  }, 'sheet-link');
+  const lineage = add(el('section', 'sheet-section'),
+    add(el('div', 'sheet-heading'), el('h2', '', 'Evolution family'), evolutions), family);
+  const actions = add(el('div', 'sheet-actions'),
+    button('Full profile', () => detail(current.Name), 'show-profile'),
+    button('Compare', () => openComparison(current.Name), 'show-compare'));
+  add(panel, header, grid, statScale, matchups, lineage, actions);
+  add(field, showcaseArea, panel);
+  scene.append(field);
+
+  let current = rows[index];
+  function display(p, slot, initial = false) {
+    current = p;
+    sceneName = p.Name;
+    const generation = ['I', 'II', 'III', 'IV', 'V', 'VI'][p.Generation - 1];
+    identifier.textContent = `#${String(p.Dex).padStart(3, '0')}   /   Generation ${generation}`;
+    name.textContent = p.Name;
+    name.classList.toggle('long-form', p.Name.length > 14);
+    typeList.replaceChildren(...p.types.map(type => {
+      const tag = el('span', 'scene-type', type);
+      tag.style.setProperty('--badge', colors[type]);
+      return tag;
+    }));
+    hear.hidden = !window.AtlasAudio?.available(p);
+    panel.setAttribute('aria-label', p.Name + ' field notes');
+    score.textContent = p.Total;
+    for (const {key, value, fill} of bars) {
+      value.textContent = p[key];
+      fill.style.transform = `scaleX(${p[key] / 255})`;
+    }
+
+    const damage = defense(p.types);
+    const weak = damage.filter(d => d.Multiplier > 1).sort((a,b) => b.Multiplier - a.Multiplier);
+    weaknesses.replaceChildren();
+    for (const {Type, Multiplier} of weak) {
+      const chip = add(el('span', 'damage-chip'), el('span', '', Type), el('b', '', Multiplier + '×'));
+      chip.style.setProperty('--badge', colors[Type]);
+      weaknesses.append(chip);
+    }
+    if (!weak.length) weaknesses.textContent = 'No recorded weaknesses';
+    const immune = damage.filter(d => d.Multiplier === 0).map(d => d.Type);
+    immunities.hidden = immune.length === 0;
+    immunities.textContent = 'Immune to ' + immune.join(' / ');
+
+    const active = document.activeElement;
+    const returnToFamily = family.contains(active);
+    const returnToTrail = thumbs.contains(active);
+    family.replaceChildren();
+    const relatives = familyOf(p.Name);
+    if (relatives.length === 1) {
+      family.append(el('span', 'no-evolutions', 'No evolution links recorded for this form.'));
+    } else {
+      for (const q of relatives) {
+        const portrait = button('', () => showcase.select(q.Name), 'family-portrait');
+        portrait.setAttribute('aria-label', 'Select ' + q.Name + ' from evolution family');
+        portrait.setAttribute('aria-pressed', String(q === p));
+        portrait.title = q.Name;
+        add(portrait, image(q.Name), el('span', '', q.Name));
+        family.append(portrait);
+      }
+      const chosen = family.querySelector('[aria-pressed=true]');
+      if (chosen && relatives.length > 3) {
+        family.scrollLeft = chosen.offsetLeft - (family.clientWidth - chosen.offsetWidth) / 2;
+      }
+    }
+
+    count.textContent = `${String(slot + 1).padStart(3, '0')} / ${rows.length}`;
+    thumbs.replaceChildren();
+    for (let step = -3; step <= 3; step++) {
+      const q = rows[(slot + step + rows.length) % rows.length];
+      const thumb = button('', () => showcase.select(q.Name), 'trail-thumb');
+      thumb.setAttribute('aria-current', String(step === 0));
+      thumb.setAttribute('aria-label', 'Show ' + q.Name + ' in carousel');
+      thumb.title = q.Name;
+      add(thumb, image(q.Name), el('span', '', q.Name));
+      thumbs.append(thumb);
+    }
+    if (returnToFamily) (family.querySelector('[aria-pressed=true]') || stage).focus({preventScroll:true});
+    if (returnToTrail) thumbs.querySelector('[aria-current=true]').focus({preventScroll:true});
+    if (!initial) {
+      window.AtlasAudio?.cry(p);
+      $('#scene-announcer').textContent = `${p.Name}, ${p.types.join(' and ')}. Base stat total ${p.Total}.`;
+    }
+  }
+
+  showcase = window.AtlasShowcase.create(stage, rows, index, stats, display, detail);
+  display(current, index, true);
+}
+
 function overview(){
- main.classList.add('scenic-overview');const scene=el('section','forest-scene');scene.setAttribute('aria-label','Pokémon forest carousel');scene.setAttribute('aria-roledescription','carousel');scene.tabIndex=0;
- scene.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const rows=sceneCollection(),i=rows.findIndex(p=>p.Name===sceneName);sceneName=rows[(i+(e.key==='ArrowRight'?1:-1)+rows.length)%rows.length].Name;if(window.AtlasAudio)AtlasAudio.cry(rows.find(p=>p.Name===sceneName));drawScene(scene);scene.querySelector(e.key==='ArrowRight'?'.scene-next':'.scene-prev').focus({preventScroll:true});const live=document.getElementById('scene-announcer');if(live)live.textContent=sceneName+' selected.';}});main.appendChild(scene);drawScene(scene);
+ main.classList.add('scenic-overview');
+ const scene = el('section','forest-scene');
+ scene.setAttribute('aria-label','Pokémon forest showcase');
+ scene.setAttribute('aria-roledescription','carousel');
+ main.appendChild(scene);
+ drawScene(scene);
  const insights=el('details','collection-insights');insights.open=collectionExpanded;const summary=el('summary','','Explore collection analytics');insights.appendChild(summary);insights.appendChild(el('p','meta','Type distribution, strength versus speed, rankings and collection filters.'));const content=el('div','collection-content');insights.appendChild(content);main.appendChild(insights);if(collectionExpanded)analyticsOverview(content);insights.addEventListener('toggle',()=>{if(insights.open===collectionExpanded)return;collectionExpanded=insights.open;content.replaceChildren();views.forEach(v=>v.finalize());views=[];chartObservers.forEach(o=>o.disconnect());chartObservers=[];if(insights.open){analyticsOverview(content);if(window.AtlasMotion)AtlasMotion.mount(content,'collection-analytics');}});
 }
 function analyticsOverview(parent){filterBar(parent);const rows=filtered();kpistrip(rows,parent);if(!rows.length){empty(parent,'No Pokémon match these filters. Try resetting them.');return;}const grids=el('div','panels');parent.appendChild(grids);const counts=types.map(t=>({Type:t,Count:rows.filter(p=>p.types.includes(t)).length})).filter(x=>x.Count).sort((a,b)=>b.Count-a.Count);const a=panel(grids,counts[0].Type+' is the most common type','Forms with two types contribute to both bars. Click a bar to filter.');chart(a,{height:360,data:{values:counts},mark:{type:'bar',cornerRadiusEnd:3,cursor:'pointer'},encoding:{x:{field:'Count',type:'quantitative',title:'Pokémon forms',scale:{zero:true}},y:{field:'Type',type:'nominal',sort:'-x',title:null},color:{condition:{test:'datum.Type === '+JSON.stringify(counts[0].Type),value:'#d92c3b'},value:'#bdc9d6'},tooltip:[{field:'Type'},{field:'Count'}]}},d=>{filters.type=d.Type;render();});const b=panel(grids,'Find the balance between strength and speed','Drag to pan · scroll to zoom · double-click to reset · click a dot for its profile.');chart(b,{height:360,data:{values:rows},params:[{name:'atlasZoom',select:'interval',bind:'scales'},{name:'atlasHover',select:{type:'point',on:'pointerover',clear:'pointerout',fields:['Name']}}],mark:{type:'circle',cursor:'pointer'},encoding:{opacity:{condition:{param:'atlasHover',empty:false,value:1},value:.55},size:{condition:{param:'atlasHover',empty:false,value:140},value:55},x:{field:'Attack',type:'quantitative',scale:{zero:true},title:'Base Attack'},y:{field:'Speed',type:'quantitative',scale:{zero:true},title:'Base Speed'},color:{field:'Total',type:'quantitative',scale:{range:['#bfdbe7','#24759a','#132d4a']},legend:{title:'Stat total',orient:'bottom'}},tooltip:[{field:'Name'},{field:'Attack'},{field:'Speed'},{field:'Total'}]}},d=>detail(d.Name));const lead=panel(parent,'The heavy hitters','Top five forms by base stat total in the current selection.');const rank=el('div','ranking');rows.slice().sort((a,b)=>b.Total-a.Total).slice(0,5).forEach(p=>{const n=button('',()=>detail(p.Name),'rank-item');add(n,image(p.Name),el('strong','',p.Name),el('small','',p.Total+' base stat total'));rank.appendChild(n);});lead.appendChild(rank);note(parent,'Stats and matchups come from your uploaded workbook, which is a historical snapshot. Base stats describe potential; they do not predict a battle winner.');}
@@ -94,7 +272,7 @@ function evolution(){heading('From first steps to final form.','Trace the evolut
 add(controls,picker);const edges=db.evolution,visited=new Set([evo]);let change=true;while(change){change=false;edges.forEach(e=>{if(visited.has(e['Evolving from'])||visited.has(e['Evolving to'])){for(const n of [e['Evolving from'],e['Evolving to']])if(!visited.has(n)){visited.add(n);change=true;}}});}const chain=edges.filter(e=>visited.has(e['Evolving from'])&&visited.has(e['Evolving to']));const box=panel(main,evo+' · evolution family',chain.length?chain.length+' recorded evolution links. Click any Pokémon to view its profile.':'No evolution links are recorded for this exact form in the uploaded dataset.');if(!chain.length){const n=button('',()=>detail(evo),'evo-node');add(n,image(evo),el('strong','',evo));box.appendChild(n);return;}const depth=n=>{const seen=new Set();let d=0,cur=n;while(!seen.has(cur)){seen.add(cur);const e=chain.find(e=>e['Evolving to']===cur);if(!e)break;cur=e['Evolving from'];d++;}return d;};chain.sort((a,b)=>depth(a['Evolving from'])-depth(b['Evolving from']));chain.forEach(e=>{const row=el('div','evolution-edge');const from=button('',()=>detail(e['Evolving from']),'evo-node');add(from,image(e['Evolving from']),el('strong','',e['Evolving from']));const to=button('',()=>detail(e['Evolving to']),'evo-node');add(to,image(e['Evolving to']),el('strong','',e['Evolving to']));const desc=[e['Evolution Type'],e.Level!=null?'Level '+e.Level:null,e.Condition].filter(Boolean).join(' · ');add(row,from,el('div','evo-condition',desc||'Condition not provided'),to);box.appendChild(row);});note(main,'Evolution links describe the uploaded snapshot. Missing links or conditions mean “not recorded here”; they do not establish that a Pokémon cannot evolve.');}
 function moves(){heading('Make every move count.','Explore all '+db.moves.length+' recorded moves. This dataset does not include Pokémon-specific learnsets.');const b=el('div','filters');main.appendChild(b);const change=(k,v)=>{moveFilters[k]=v;movePage=0;render();};field(b,'Search move or effect',search(moveFilters.search,'e.g. Thunderbolt or paralyze',v=>change('search',v)),true);field(b,'Type',select([['All','All types'],...types],moveFilters.type,v=>change('type',v)));field(b,'Category',select([['All','All categories'],'Physical','Special','Status'],moveFilters.cat,v=>change('cat',v)));field(b,'Order by',select([['Name','Name'],['Power','Highest power'],['Acc.','Highest accuracy'],['PP','Highest PP']],moveFilters.sort,v=>change('sort',v)));const rows=db.moves.filter(m=>(m.Name+' '+(m.Effect||'')).toLowerCase().includes(moveFilters.search.toLowerCase())&&(moveFilters.type==='All'||m.Type.toLowerCase()===moveFilters.type.toLowerCase())&&(moveFilters.cat==='All'||m['Cat.']===moveFilters.cat)).sort((a,b)=>moveFilters.sort==='Name'?a.Name.localeCompare(b.Name):(b[moveFilters.sort]??-1)-(a[moveFilters.sort]??-1)||a.Name.localeCompare(b.Name));main.appendChild(el('p','meta',rows.length+' moves · — means not provided or not applicable'));const box=el('div','panel table-wrap'),table=el('table'),head=el('thead'),tr=el('tr');['Move','Type','Category','Power','Accuracy','PP','TM','Effect','Effect chance'].forEach(h=>tr.appendChild(el('th','',h)));head.appendChild(tr);table.appendChild(head);const tbody=el('tbody');rows.slice(movePage*30,(movePage+1)*30).forEach(m=>{const r=el('tr');const vals=[m.Name,m.Type,m['Cat.'],m.Power,m['Acc.']!=null?m['Acc.']+'%':null,m.PP,m.TM,m.Effect,m['Prob. (%)']!=null?m['Prob. (%)']+'%':null];vals.forEach((v,i)=>{const td=el('td',i===7?'effect':'',v==null?'—':v);if(i===0)td.style.fontWeight='700';if(i===1){td.textContent='';td.appendChild(tags({types:[String(v).charAt(0)+String(v).slice(1).toLowerCase()]}));}r.appendChild(td);});tbody.appendChild(r);});add(table,tbody);box.appendChild(table);main.appendChild(box);if(!rows.length)empty(main,'No moves match your filters.');if(rows.length>30)pager(main,movePage,Math.ceil(rows.length/30),p=>{movePage=p;render();});}
 function typeLab(){heading('Know your matchups.','Explore the complete 18 × 18 type chart, then test a single or dual-type defense.');const calc=panel(main,'Build a defensive profile','Choose defending types. The multipliers below show damage received from each attacking type.');const b=el('div','filters');calc.appendChild(b);field(b,'Primary defending type',select(types,def1,v=>{def1=v;if(def2===v)def2='None';render();}));field(b,'Secondary defending type',select(['None',...types.filter(t=>t!==def1)],def2,v=>{def2=v;render();}));const results=defense(def2==='None'?[def1]:[def1,def2]);['Weak to','Resists','Immune to'].forEach((label,i)=>{const subset=results.filter(x=>i===0?x.Multiplier>1:i===1?x.Multiplier>0&&x.Multiplier<1:x.Multiplier===0).sort((a,b)=>b.Multiplier-a.Multiplier);calc.appendChild(el('h3','',label));if(subset.length)defchips(calc,subset);else calc.appendChild(el('p','meta','None'));});calc.appendChild(el('p','meta','Unlisted attacking types deal 1× damage. Abilities, items and special move effects are excluded.'));const matrix=panel(main,'The type-effectiveness field guide','Rows attack; columns defend. Click a cell to inspect its exact multiplier.');const status=el('div','match-result','Select a matchup in the chart. 0× immune · ½× resisted · 1× neutral · 2× super effective');status.setAttribute('aria-live','polite');matrix.appendChild(status);const wrap=el('div','table-wrap'),t=el('table','matrix'),head=el('thead'),hr=el('tr');hr.appendChild(el('th','','ATK / DEF'));types.forEach(tp=>hr.appendChild(el('th','',tp)));head.appendChild(hr);t.appendChild(head);const body=el('tbody');types.forEach(atk=>{const row=el('tr');row.appendChild(el('th','',atk));types.forEach(def=>{const m=matchup(atk,def),td=el('td','x'+String(m).replace('.',''));const text=m===.5?'½':String(m);const btn=button(text+'×',()=>{status.textContent=atk+' attacking '+def+': '+m+'× damage ('+(m===0?'immune':m<1?'not very effective':m>1?'super effective':'neutral')+').';});btn.setAttribute('aria-label',atk+' versus '+def+': '+m+' times damage');btn.title=atk+' attacking '+def+': '+m+'×';btn.addEventListener('pointerenter',()=>highlightMatch(t,types.indexOf(atk),types.indexOf(def)));btn.addEventListener('focus',()=>highlightMatch(t,types.indexOf(atk),types.indexOf(def)));td.appendChild(btn);row.appendChild(td);});body.appendChild(row);});add(t,body);t.addEventListener('pointerleave',()=>highlightMatch(t,-1,-1));t.addEventListener('focusout',e=>{if(!t.contains(e.relatedTarget))highlightMatch(t,-1,-1);});wrap.appendChild(t);matrix.appendChild(wrap);}
-function render(){chartObservers.forEach(o=>o.disconnect());chartObservers=[];views.forEach(v=>v.finalize());views=[];nav.replaceChildren();['Overview','Pokédex','Compare','Evolution','Moves','Type Lab'].forEach(name=>{const b=button(name,()=>goto(name),tab===name?'active':'');b.setAttribute('aria-current',tab===name?'page':'false');nav.appendChild(b);});if(!loaded)return;main.classList.remove('scenic-overview');main.replaceChildren();main.appendChild(el('div','connection','Historical data snapshot · 22 Nov 2026 · Generations I–VI'));try{({'Overview':overview,'Pokédex':pokedex,'Compare':compare,'Evolution':evolution,'Moves':moves,'Type Lab':typeLab}[tab])();renderDock();if(window.AtlasMotion)AtlasMotion.mount(main,tab+':'+page+':'+movePage);}catch(e){error(e);}}
+function render(){showcase=null;chartObservers.forEach(o=>o.disconnect());chartObservers=[];views.forEach(v=>v.finalize());views=[];nav.replaceChildren();['Overview','Pokédex','Compare','Evolution','Moves','Type Lab'].forEach(name=>{const b=button(name,()=>goto(name),tab===name?'active':'');b.setAttribute('aria-current',tab===name?'page':'false');nav.appendChild(b);});if(!loaded)return;main.classList.remove('scenic-overview');main.replaceChildren();main.appendChild(el('div','connection','Historical data snapshot · 22 Nov 2026 · Generations I–VI'));try{({'Overview':overview,'Pokédex':pokedex,'Compare':compare,'Evolution':evolution,'Moves':moves,'Type Lab':typeLab}[tab])();renderDock();if(window.AtlasMotion)AtlasMotion.mount(main,tab+':'+page+':'+movePage);}catch(e){error(e);}}
 
 let toastTimer=0,palette=null,paletteInput=null,paletteResults=null,paletteIndex=-1;
 function notify(message){let n=document.getElementById('atlas-toast');if(!n){n=el('div','toast');n.id='atlas-toast';n.setAttribute('role','status');n.setAttribute('aria-live','polite');document.body.appendChild(n);}clearTimeout(toastTimer);n.textContent=message;n.classList.add('is-visible');toastTimer=setTimeout(()=>n.classList.remove('is-visible'),3000);}
@@ -138,10 +316,18 @@ function openPalette(onSelect=detail,includes=()=>true,label='Quick find a Poké
  palette.showModal();
  paletteInput.focus();
 }
-function setupInteractions(){const live=el('div','sr-only');live.id='scene-announcer';live.setAttribute('role','status');live.setAttribute('aria-live','polite');document.body.appendChild(live);window.addEventListener('atlas-motion-change',syncSceneMotion);const actions=el('div','header-actions');const quick=button('Quick find  /',openPalette,'quick-find');quick.setAttribute('aria-keyshortcuts','/');const motion=button('Motion on',()=>{},'motion-toggle');const sound=button('Sound on',()=>{},'sound-toggle');add(actions,quick,motion,sound);if(window.AtlasAudio)AtlasAudio.initialize(sound);$('.topbar').insertBefore(actions,$('.edition'));if(window.AtlasMotion)AtlasMotion.initialize(motion);
+function setupInteractions(){const live=el('div','sr-only');live.id='scene-announcer';live.setAttribute('role','status');live.setAttribute('aria-live','polite');document.body.appendChild(live);window.addEventListener('atlas-motion-change',syncSceneMotion);const actions=el('div','header-actions');const quick=button('Quick find',quickFind,'quick-find');quick.setAttribute('aria-label','Quick find');quick.setAttribute('aria-keyshortcuts','/');const motion=button('Motion on',()=>{},'motion-toggle');const sound=button('Sound on',()=>{},'sound-toggle');add(actions,quick,motion,sound);if(window.AtlasAudio)AtlasAudio.initialize(sound);$('.topbar').insertBefore(nav,$('.edition'));$('.topbar').insertBefore(actions,$('.edition'));if(window.AtlasMotion)AtlasMotion.initialize(motion);
  palette=el('dialog','command-palette');palette.id='quick-find';palette.setAttribute('aria-label','Quick find a Pokémon');const top=el('div','palette-top');paletteInput=el('input');paletteInput.type='search';paletteInput.placeholder='Find any Pokémon…';paletteInput.setAttribute('aria-label','Quick find Pokémon by name or number');paletteInput.setAttribute('autocomplete','off');add(top,paletteInput,button('Close',()=>palette.close()));paletteResults=el('div','palette-results');add(palette,top,el('p','palette-help','Type a name or Pokédex number · use Up / Down and Enter · Escape to close'),paletteResults);document.body.appendChild(palette);paletteInput.addEventListener('input',renderPalette);
  palette.addEventListener('keydown',e=>{const matches=[...paletteResults.querySelectorAll('button')];if((e.key==='ArrowDown'||e.key==='ArrowUp')&&matches.length){e.preventDefault();paletteIndex=paletteIndex<0?(e.key==='ArrowDown'?0:matches.length-1):(paletteIndex+(e.key==='ArrowDown'?1:-1)+matches.length)%matches.length;matches[paletteIndex].focus();}else if(e.key==='Enter'&&document.activeElement===paletteInput&&matches.length){e.preventDefault();matches[0].click();}});
- document.addEventListener('keydown',e=>{const editing=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable=true]');if(e.key==='/'&&!editing&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();openPalette();}});
+ document.addEventListener('keydown',e=>{const editing=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable=true]');if(e.key==='/'&&!editing&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();quickFind();return;}
+  if (editing || !showcase || modal.open || palette.open || e.defaultPrevented ||
+      e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    if (e.target.closest('.collection-insights, nav')) return;
+    e.preventDefault();
+    showcase.go(e.key === 'ArrowRight' ? 1 : -1);
+  }
+ });
  palette.addEventListener('click',e=>{if(e.target===palette){const r=palette.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)palette.close();}});
 }
 let loadStage='initialization';
