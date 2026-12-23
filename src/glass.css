@@ -125,26 +125,29 @@ main.scenic-overview { --gold: #ffe09a; --frost: #d1e2e7; }
     radial-gradient(ellipse 48% 59% at 3% 11%,#041b2acc,transparent),
     linear-gradient(90deg,#031b256b,transparent 37%,transparent 67%,#0321325c);
 }
-.scene-identity { text-shadow: 0 2px 12px #0016258c; }
+.scene-identity { text-shadow: 0 2px 5px #001625a8, 0 4px 18px #00162573; }
 .scene-id { color: var(--gold); font-variant-numeric: tabular-nums; }
 .scene-id::before { background: linear-gradient(90deg,#e8ad4a,var(--gold)); box-shadow: 0 0 10px #f8ca5982; }
 .scene-identity h1 { letter-spacing: -.045em; }
 .scene-type {
-  background: linear-gradient(165deg,#ffffff34,transparent 60%),color-mix(in srgb, var(--badge) 76%, #041624);
+  background: linear-gradient(165deg,#ffffff28,transparent 60%),color-mix(in srgb, var(--badge) 62%, #04162430);
   border-color: #ffffff55;
   box-shadow: inset 0 1px #fff5, 0 4px 8px #0317213b;
 }
 .scene-variant, .scene-identity .hear-cry {
-  background: var(--glaze),#041c29ce;
+  background: var(--glaze),#041c2985;
   border: 1px solid #ddffff57;
   box-shadow: inset 0 1px #ffffff30;
 }
 .stage-nav {
-  background: radial-gradient(ellipse at 32% 0%, #f2ffff4a, transparent 58%),#042235a6;
+  background: radial-gradient(ellipse at 32% 0%, #f2ffff40, transparent 58%),#021a3045;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
   border-color: #d6faff87;
   box-shadow: inset 0 1px 0 #ffffff80, inset 0 -1px 4px #d9f3ff38, 0 5px 15px #051b2673;
 }
-.stage-nav:hover { background: var(--glaze),#092938ea; }
+.stage-nav::after { filter: drop-shadow(0 1px 2px #001421); }
+.stage-nav:hover { background: var(--glaze),#09293888; }
 .trail-thumbs {
   border-radius: 21px;
   padding: 6px;
@@ -175,8 +178,11 @@ main.scenic-overview { --gold: #ffe09a; --frost: #d1e2e7; }
 .research-sheet {
   isolation: isolate;
   border-radius: 28px;
-  background: linear-gradient(145deg,#a4ecff20 0%,#ccf1ff05 29%,transparent 29.3%,#01132138 82%),
-              linear-gradient(0deg,#03152365,transparent 65%),var(--optic);
+  --optic: #02142673;
+  --glass-filter: blur(9px) saturate(1.08);
+  background: linear-gradient(145deg,#bbf1ff14,transparent 30%,#03162414 80%),
+              linear-gradient(0deg,#02152332,transparent 52%,#00132338),var(--optic);
+  text-shadow: 0 1px 3px #001521c9;
   color: var(--ink);
 }
 .sheet-reflection {
@@ -221,7 +227,7 @@ main.scenic-overview { --gold: #ffe09a; --frost: #d1e2e7; }
   box-shadow: 0 0 8px color-mix(in srgb,var(--stat,var(--aqua)) 32%,transparent);
 }
 .stat-meter i { height: 8px; }
-.sheet-scale, .research-sheet .sheet-note { color: #d0e3e9; }
+.sheet-scale, .research-sheet .sheet-note { color: #f0f8fa; }
 .sheet-section { border-color: #dfffff38; }
 .sheet-link { color: var(--gold); background: transparent; }
 .sheet-link::after {
@@ -374,7 +380,7 @@ footer { color: var(--muted); }
                 radial-gradient(ellipse at 0 0,#041a26dc,transparent 66%),
                 url('../assets/forest-clearing.webp') center / cover;
   }
-  .research-sheet { --glass-filter: none; border-radius: 23px; }
+  .research-sheet { border-radius: 23px; }
   .sheet-reflection { display: none; }
   .trail-heading { text-shadow: 0 1px 5px #001923; }
 }
@@ -423,20 +429,16 @@ footer { color: var(--muted); }
   .sheet-actions .instrument-icon { display: none; }
   .sheet-link::after { content: none; }
 }
-/* Keep strong contrast if blur is unavailable, or if the user limits visual effects. */
+/* Keep the existing dense surfaces outside the Overview showcase. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root, @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .trail-thumbs { --glass-filter: blur(10px) saturate(1.15); }
-}
-.topbar, .research-sheet, .trail-thumbs, .compare-dock, dialog {
+  .topbar, .trail-thumbs, .compare-dock, dialog {
     --glass-filter: none;
     --surface: #102a38;
     --optic: #0a212e;
     --glaze: linear-gradient(transparent,transparent);
   }
   .sheet-reflection { display: none; }
-  .stage-nav, .compact-stats, .scene-identity { background: #0b222e; }
-  .scene-identity { padding: 8px; border-radius: 12px; }
+  .compact-stats { background: #0b222e; }
 }
 @media (prefers-reduced-motion: reduce), (pointer: coarse) {
   .sheet-reflection { display: none; }
@@ -458,22 +460,49 @@ footer { color: var(--muted); }
   inset: 1.6667% 3% 21.6667%;
   border-radius: 50%;
   pointer-events: none;
-  background: #103747d9;
+  background: #10374745;
   box-shadow: 0 3.7cqw 2.4cqw -1.8cqw #001725a6, 0 2.1cqw 1.5cqw #00152352;
 }
 .atlas-deck { z-index: 1; }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .scene-stage::after {
-    background: linear-gradient(180deg,#1547604a,#06344c75 62%,#092536a3);
-    -webkit-backdrop-filter: blur(clamp(3px,.65cqw,7px)) saturate(1.18);
-    backdrop-filter: blur(clamp(3px,.65cqw,7px)) saturate(1.18);
+    background: linear-gradient(180deg,#15476016,#06344c30 62%,#09253658);
+    -webkit-backdrop-filter: blur(clamp(1px,.25cqw,3px)) saturate(1.08);
+    backdrop-filter: blur(clamp(1px,.25cqw,3px)) saturate(1.08);
   }
 }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .scene-stage::after {
-    background: #133747;
+
+/* Scope the shared navigation tint to the forest view. */
+#app:has(> .scenic-overview) > .topbar {
+  --optic: #03172978;
+  --glass-filter: blur(8px) saturate(1.06);
+  background: linear-gradient(115deg,#d3ffff0d,transparent 36%,#00172a26),var(--optic);
+  text-shadow: 0 1px 3px #001828cc;
+}
+.topbar nav button:first-child[aria-current="page"] {
+  background: linear-gradient(155deg,#ffe8af29,#ffd37f09);
+  color: #ffebb7;
+  border-color: #ffe7ad94;
+  text-shadow: 0 1px 4px #001525;
+}
+.scenic-overview .stat-meter { background-color: #011b2859; }
+.scenic-overview .sheet-link { text-shadow: 0 1px 3px #031621; }
+.scenic-overview .sheet-actions button { text-shadow: none; }
+
+/* Keep more tint behind text when the browser requests it. The backdrop can
+   still be seen on Overview, without changing the other views or the tray. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #app:has(> .scenic-overview) > .topbar { --optic: #03172994; }
+  .research-sheet { --optic: #02142687; }
+  .stage-nav { background-color: #021a3066; }
+  .scene-stage::after { background-color: #072c4221; }
+}
+@media (forced-colors: active) {
+  #app:has(> .scenic-overview) > .topbar, .research-sheet, .scene-stage::after, .stage-nav {
+    background: Canvas;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    text-shadow: none;
   }
   .dial-reflections { display: none; }
 }

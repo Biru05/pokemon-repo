@@ -61,13 +61,13 @@
       </defs>
       <!-- The bevel is below the stat tracks, so reflections cannot wash out a value. -->
       <path d="M30 120 A470 115 0 0 0 970 120 V149 A470 121 0 0 1 30 149 Z"
-            fill="url(#dial-wall)" stroke="url(#dial-crystal)" stroke-width="2"/>
+            fill="url(#dial-wall)" fill-opacity=".8" stroke="url(#dial-crystal)" stroke-width="2"/>
       <path d="M31 144 A469 122 0 0 0 969 144" fill="none" stroke="#91e6fa" stroke-opacity=".3" stroke-width="5"/>
       <path d="M31 149 A469 121 0 0 0 969 149" fill="none" stroke="url(#dial-crystal)" stroke-width="2.5"/>
-      <ellipse cx="500" cy="120" rx="470" ry="115" fill="url(#dial-tint)" stroke="url(#dial-crystal)" stroke-width="4"/>
+      <ellipse cx="500" cy="120" rx="470" ry="115" fill="url(#dial-tint)" fill-opacity=".53" stroke="url(#dial-crystal)" stroke-width="4"/>
       <ellipse cx="500" cy="120" rx="460" ry="109" fill="none" stroke="#092740" stroke-opacity=".34" stroke-width="6"/>
       <ellipse cx="500" cy="120" rx="456" ry="106" fill="none" stroke="url(#dial-crystal)" stroke-width="2"/>
-      <ellipse cx="500" cy="120" rx="430" ry="100" fill="url(#dial-focus)" stroke="#d2ffff" stroke-opacity=".55" stroke-width="1.5"/>
+      <ellipse cx="500" cy="120" rx="430" ry="100" fill="url(#dial-focus)" fill-opacity=".7" stroke="#d2ffff" stroke-opacity=".55" stroke-width="1.5"/>
       <g transform="translate(500 120) scale(1 .23)" fill="none" stroke="#d9fcff">
         <circle r="366" opacity=".65" stroke-width="2.5"/>
         <circle r="281" opacity=".54" stroke-width="4"/>
