@@ -447,3 +447,33 @@ footer { color: var(--muted); }
   .stat-meter i, .track i { background: CanvasText; }
   .instrument-icon { color: CanvasText; }
 }
+
+/* Match the SVG face at (500,120), radii (470,115) in its 1000 × 300 viewBox.
+   Only the fixed elliptical pane samples the forest. The rotating ticks and
+   highlights sit above it and below the existing seats and contact shadows. */
+.scene-stage::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 1.6667% 3% 21.6667%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: #103747d9;
+  box-shadow: 0 3.7cqw 2.4cqw -1.8cqw #001725a6, 0 2.1cqw 1.5cqw #00152352;
+}
+.atlas-deck { z-index: 1; }
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .scene-stage::after {
+    background: linear-gradient(180deg,#1547604a,#06344c75 62%,#092536a3);
+    -webkit-backdrop-filter: blur(clamp(3px,.65cqw,7px)) saturate(1.18);
+    backdrop-filter: blur(clamp(3px,.65cqw,7px)) saturate(1.18);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .scene-stage::after {
+    background: #133747;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .dial-reflections { display: none; }
+}

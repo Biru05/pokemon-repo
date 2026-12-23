@@ -20,56 +20,86 @@
     });
     deck.innerHTML = `
       <defs>
-        <linearGradient id="rim" x2="1" y2="0">
-          <stop stop-color="#304f50"/><stop offset=".09" stop-color="#112932"/>
-          <stop offset=".5" stop-color="#20474b"/><stop offset=".91" stop-color="#102329"/>
-          <stop offset="1" stop-color="#426966"/>
+        <clipPath id="dial-face"><ellipse cx="500" cy="120" rx="467" ry="112"/></clipPath>
+        <linearGradient id="dial-tint" x2="0" y2="1">
+          <stop stop-color="#cdffff" stop-opacity=".42"/>
+          <stop offset=".17" stop-color="#9eeafa" stop-opacity=".22"/>
+          <stop offset=".52" stop-color="#123c56" stop-opacity=".24"/>
+          <stop offset=".93" stop-color="#123649" stop-opacity=".46"/>
+          <stop offset="1" stop-color="#75e5f4" stop-opacity=".54"/>
         </linearGradient>
-        <linearGradient id="edge" x2="0" y2="1">
-          <stop stop-color="#0d3034"/><stop offset=".53" stop-color="#133b40"/>
-          <stop offset="1" stop-color="#061e28"/>
+        <linearGradient id="dial-crystal">
+          <stop stop-color="#faffff"/><stop offset=".036" stop-color="#76cddc"/>
+          <stop offset=".1" stop-color="#eeffff"/><stop offset=".21" stop-color="#95e3ee" stop-opacity=".55"/>
+          <stop offset=".44" stop-color="#fbffff"/><stop offset=".6" stop-color="#6fb3d1"/>
+          <stop offset=".78" stop-color="#a5eff7"/><stop offset=".91" stop-color="#fff9df"/>
+          <stop offset=".985" stop-color="#73c3df"/><stop offset="1" stop-color="#e7ffff"/>
         </linearGradient>
-        <radialGradient id="surface" cx=".5" cy=".33" r=".68">
-          <stop stop-color="#64e3ce" stop-opacity=".58"/>
-          <stop offset=".66" stop-color="#21675e" stop-opacity=".82"/>
-          <stop offset="1" stop-color="#0d3643" stop-opacity=".98"/>
+        <linearGradient id="dial-wall">
+          <stop stop-color="#adf7ff" stop-opacity=".94"/>
+          <stop offset=".025" stop-color="#2c8291" stop-opacity=".58"/>
+          <stop offset=".06" stop-color="#082233" stop-opacity=".8"/>
+          <stop offset=".27" stop-color="#082234" stop-opacity=".92"/>
+          <stop offset=".5" stop-color="#163d4c" stop-opacity=".85"/>
+          <stop offset=".84" stop-color="#071924" stop-opacity=".97"/>
+          <stop offset=".95" stop-color="#0a273b" stop-opacity=".86"/>
+          <stop offset=".985" stop-color="#52a6b6" stop-opacity=".68"/>
+          <stop offset="1" stop-color="#dbffff"/>
+        </linearGradient>
+        <linearGradient id="dial-flare" x1="0" y1="0" x2="1" y2=".18">
+          <stop stop-color="#eaffff" stop-opacity="0"/>
+          <stop offset=".42" stop-color="#ecffff" stop-opacity=".11"/>
+          <stop offset=".76" stop-color="#ffffff" stop-opacity=".29"/>
+          <stop offset="1" stop-color="#efffff" stop-opacity=".02"/>
+        </linearGradient>
+        <radialGradient id="dial-focus">
+          <stop stop-color="#b7faff" stop-opacity=".08"/>
+          <stop offset=".82" stop-color="#77ebff" stop-opacity=".04"/>
+          <stop offset=".98" stop-color="#abfaff" stop-opacity=".32"/>
+          <stop offset="1" stop-color="#f0ffff" stop-opacity=".1"/>
         </radialGradient>
-        <linearGradient id="halo" x2="0" y2="1">
-          <stop stop-color="#80fbe2" stop-opacity=".95"/><stop offset="1" stop-color="#9cf9ee" stop-opacity=".2"/>
-        </linearGradient>
-        <linearGradient id="glint">
-          <stop stop-color="#affdea" stop-opacity=".1"/><stop offset=".22" stop-color="#affdea"/>
-          <stop offset=".5" stop-color="white"/><stop offset=".78" stop-color="#affdea"/>
-          <stop offset="1" stop-color="#affdea" stop-opacity=".1"/>
-        </linearGradient>
       </defs>
-      <ellipse cx="500" cy="159" rx="468" ry="118" fill="#021d1f" opacity=".6" class="floor-shadow"/>
-      <path d="M30 120 A470 115 0 0 0 970 120 V145 A470 120 0 0 1 30 145 Z" fill="url(#rim)" stroke="#0d2e34" stroke-width="4"/>
-      <path d="M30 119 V145 A470 120 0 0 0 970 145 V119 A470 115 0 0 1 30 119 Z" fill="url(#edge)"/>
-      <path d="M31 137 A469 120 0 0 0 969 137" stroke="#509286" fill="none" stroke-width="2"/>
-      <path d="M32 146 A468 120 0 0 0 968 146" stroke="url(#glint)" fill="none" stroke-width="2"/>
-      <ellipse cx="500" cy="120" rx="470" ry="115" fill="url(#surface)" stroke="url(#halo)" stroke-width="3"/>
-      <ellipse cx="500" cy="120" rx="455" ry="107" fill="none" stroke="#befff6" stroke-opacity=".44"/>
-      <ellipse cx="500" cy="120" rx="420" ry="95" fill="none" stroke="#bcfbef" stroke-opacity=".28" stroke-width="2"/>
-      <g transform="translate(500 120) scale(1 .23)" fill="none" stroke="#c8fff1">
-        <circle r="367" opacity=".35" stroke-width="3"/>
-        <circle r="286" opacity=".32" stroke-width="4"/>
-        <circle r="277" opacity=".15" stroke-width="9"/>
-        <path d="M-277 0 H-58 M58 0 H277" opacity=".4" stroke-width="15"/>
-        <circle r="62" opacity=".4" stroke-width="10"/>
-        <circle r="41" opacity=".38" stroke-width="6"/>
-        <g class="deck-scale" opacity=".68"></g>
+      <!-- The bevel is below the stat tracks, so reflections cannot wash out a value. -->
+      <path d="M30 120 A470 115 0 0 0 970 120 V149 A470 121 0 0 1 30 149 Z"
+            fill="url(#dial-wall)" stroke="url(#dial-crystal)" stroke-width="2"/>
+      <path d="M31 144 A469 122 0 0 0 969 144" fill="none" stroke="#91e6fa" stroke-opacity=".3" stroke-width="5"/>
+      <path d="M31 149 A469 121 0 0 0 969 149" fill="none" stroke="url(#dial-crystal)" stroke-width="2.5"/>
+      <ellipse cx="500" cy="120" rx="470" ry="115" fill="url(#dial-tint)" stroke="url(#dial-crystal)" stroke-width="4"/>
+      <ellipse cx="500" cy="120" rx="460" ry="109" fill="none" stroke="#092740" stroke-opacity=".34" stroke-width="6"/>
+      <ellipse cx="500" cy="120" rx="456" ry="106" fill="none" stroke="url(#dial-crystal)" stroke-width="2"/>
+      <ellipse cx="500" cy="120" rx="430" ry="100" fill="url(#dial-focus)" stroke="#d2ffff" stroke-opacity=".55" stroke-width="1.5"/>
+      <g transform="translate(500 120) scale(1 .23)" fill="none" stroke="#d9fcff">
+        <circle r="366" opacity=".65" stroke-width="2.5"/>
+        <circle r="281" opacity=".54" stroke-width="4"/>
+        <circle r="272" opacity=".16" stroke-width="10"/>
+        <path d="M-270 0 H-58 M58 0 H270" opacity=".42" stroke-width="13"/>
+        <circle r="61" opacity=".48" stroke-width="10"/>
+        <circle r="42" opacity=".44" stroke-width="5"/>
+        <g class="deck-scale"></g>
       </g>
-      <path d="M30 120 A470 115 0 0 0 970 120" fill="none" stroke="#092932" stroke-width="16"/>
-      <path d="M30 120 A470 115 0 0 0 970 120" fill="none" stroke="url(#glint)" stroke-width="2"/>
-      <path d="M494 275 H506 L500 282 Z" fill="#ffe596"/>
+      <g clip-path="url(#dial-face)" class="dial-reflections">
+        <g class="dial-sheen">
+          <path d="M244 0H492L228 236H-20Z" fill="url(#dial-flare)"/>
+          <path d="M502 0H530L266 236H238Z" fill="#e5ffff" opacity=".12"/>
+          <path d="M903 0H1074L810 236H639Z" fill="url(#dial-flare)" opacity=".8"/>
+          <path d="M887 0H892L628 236H623Z" fill="#fff9de" opacity=".19"/>
+        </g>
+        <path d="M27 136 Q106 34 503 18 Q802 13 973 109 V-5 H27Z" fill="#edffff" opacity=".17"/>
+      </g>
+      <path d="M31 116 A469 115 0 0 0 969 116" fill="none" stroke="#c3ffff" stroke-width="6" stroke-opacity=".54"/>
+      <path d="M30 120 A470 115 0 0 0 970 120" fill="none" stroke="#071d2b" stroke-opacity=".93" stroke-width="14"/>
+      <path d="M30 112 A470 115 0 0 0 970 112" fill="none" stroke="url(#dial-crystal)" stroke-width="2.5"/>
+      <path d="M491 274 H509 L500 283 Z" fill="#ffe4a2" stroke="#473b27" stroke-width="1"/>
     `;
     const scale = deck.querySelector('.deck-scale');
+    const sheen = deck.querySelector('.dial-sheen');
     for (let i = 0; i < 120; i++) {
       const major = i % 5 === 0;
+      const cardinal = i % 10 === 0;
       scale.append(svgNode('line', {
-        x1: 0, x2: 0, y1: major ? 367 : 388, y2: 404,
-        'stroke-width': major ? 3 : 1.5, transform: `rotate(${i * 3})`
+        x1: 0, x2: 0, y1: major ? 371 : 391, y2: 418,
+        stroke: cardinal ? '#ffe3a1' : '#d9fcff', opacity: major ? .98 : .68,
+        'stroke-width': cardinal ? 6 : major ? 3.5 : 1.8, transform: `rotate(${i * 3})`
       }));
     }
 
@@ -112,7 +142,11 @@
     });
     return {
       deck,
-      turn(angle) { scale.setAttribute('transform', `rotate(${angle})`); },
+      turn(angle) {
+        scale.setAttribute('transform', `rotate(${angle})`);
+        const shift = 158 * Math.sin(angle * Math.PI / 180);
+        sheen.setAttribute('transform', `translate(${shift.toFixed(2)} 0)`);
+      },
       display(p) {
         for (const {key, fill} of meters) fill.style.strokeDashoffset = 255 - p[key];
       }
@@ -193,6 +227,16 @@
     let velocity = 0;
     let lastTime = 0;
     let lastRest = start;
+    // A distant result travels one visual step. Preserve the dial angle when
+    // switching back to real row indices, including interrupted searches.
+    let dialOffset = 0;
+    let dialPosition = start;
+    function landJump(seat) {
+      dialOffset = dialPosition - seat;
+      position = seat;
+      jump = null;
+    }
+
     function paint(blend = 0) {
       const visible = new Set();
       const center = jump && blend >= .5 ? jump.to : Math.round(position);
@@ -239,7 +283,8 @@
         item.button.remove();
         places.delete(name);
       }
-      disc.turn(-position * 18 - direction * blend * 18);
+      dialPosition = position + dialOffset + direction * blend;
+      disc.turn(-dialPosition * 18);
       if (center !== selected) {
         selected = center;
         const row = rows[wrap(center)];
@@ -276,8 +321,7 @@
           animation = requestAnimationFrame(tick);
           return;
         }
-        position = jump.to;
-        jump = null;
+        landJump(jump.to);
         paint();
         settle();
         return;
@@ -321,10 +365,7 @@
       const index = rows.findIndex(row => row.Name === name);
       if (index === -1) return;
       // A second explicit choice replaces the old destination.
-      if (jump) {
-        position = selected;
-        jump = null;
-      }
+      if (jump) landJump(selected);
       target = selected;
       let delta = index - wrap(selected);
       if (Math.abs(delta) > rows.length / 2) delta -= Math.sign(delta) * rows.length;
@@ -352,8 +393,7 @@
         dragged = true;
         cancelAnimationFrame(animation);
         animation = velocity = 0;
-        if (jump) position = selected;
-        jump = null;
+        if (jump) landJump(selected);
         target = selected;
         gesture.initial = position;
         stage.setPointerCapture(event.pointerId);
