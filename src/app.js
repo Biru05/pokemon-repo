@@ -72,9 +72,9 @@ function loadCharts(){
  })();
  return chartsReady;
 }
-function chartTable(parent,spec,onClick){
- const rows=spec.data.values;
- const columns=spec.encoding.tooltip.map(t=>t.field);
+function chartTable(parent,spec,onClick,tableData){
+ const rows=tableData?.rows ?? spec.data.values;
+ const columns=tableData?.columns ?? spec.encoding.tooltip.map(t=>t.field);
  const details=el('details','chart-data'),summary=el('summary','','View chart data');
  const content=el('div');
  add(parent,add(details,summary,content));
@@ -104,10 +104,10 @@ function chartTable(parent,spec,onClick){
  details.addEventListener('toggle',()=>{if(details.open&&!content.firstChild)draw(0);});
  return details;
 }
-async function chart(parent,spec,onClick){
+async function chart(parent,spec,onClick,tableData){
  const c=el('div','chart','Loading chart…');
  parent.appendChild(c);
- const data=chartTable(parent,spec,onClick);
+ const data=chartTable(parent,spec,tableData?.pick ?? onClick,tableData);
  function fallback(){
   if(!c.isConnected)return;
   c.className='note';
@@ -119,9 +119,28 @@ async function chart(parent,spec,onClick){
   if(!c.isConnected)return;
   c.replaceChildren();
   const width=Math.max(240,(parent.clientWidth||500)-54);const base={width,height:300,background:'transparent',config:{font:'Segoe UI, system-ui, sans-serif',axis:{labelFontSize:13,titleFontSize:13,gridColor:'#35515d',domain:false,tickColor:'#58707d',labelColor:'#c5dbe2',titleColor:'#eaf6fa'},view:{stroke:null},legend:{labelFontSize:13,labelColor:'#d4e8f1',titleColor:'#f4fafb',title:null}}};const r=await vegaEmbed(c,Object.assign(base,spec),{actions:false,renderer:'svg'});
-  if(!c.isConnected){r.view.finalize();return;}views.push(r.view);if(window.AtlasMotion)AtlasMotion.chart(c);if('ResizeObserver' in window){let oldWidth=width;const observer=new ResizeObserver(()=>{const next=Math.max(240,parent.clientWidth-54);if(Math.abs(next-oldWidth)>8&&c.isConnected){oldWidth=next;r.view.width(next).resize().runAsync().catch(fallback);}});observer.observe(parent);chartObservers.push(observer);}if(onClick)r.view.addEventListener('click',(event,item)=>{try{if(item&&item.datum&&(item.datum.Name||item.datum.Type))onClick(item.datum);}catch(e){error(e);}});
+  if(!c.isConnected){r.view.finalize();return;}views.push(r.view);if(window.AtlasMotion)AtlasMotion.chart(c);if('ResizeObserver' in window){let oldWidth=width;const observer=new ResizeObserver(()=>{const next=Math.max(240,parent.clientWidth-54);if(Math.abs(next-oldWidth)>8&&c.isConnected){oldWidth=next;r.view.width(next).resize().runAsync().catch(fallback);}});observer.observe(parent);chartObservers.push(observer);}if(onClick)r.view.addEventListener('click',(event,item)=>{try{if(item&&item.datum&&(item.datum.Name||item.datum.Type||item.datum.key))onClick(item.datum);}catch(e){error(e);}});
   if(spec.params){
    const controls=el('div','plot-tools');
+   // The embedded SVG's default axis descriptions retain the initial domain on zoom.
+   // Announce the current view after buttons, wheel and pointer gestures settle.
+   const range=el('span','sr-only');
+   range.setAttribute('role','status');
+   range.setAttribute('aria-atomic','true');
+   controls.append(range);
+   function describeRange(){
+     if(!c.isConnected)return;
+     range.textContent='Visible range. '+['x','y'].map(name=>{
+       const limits=r.view.scale(name).domain().map(v=>Number(v.toFixed(2)));
+       return spec.encoding[name].title+' '+limits.join(' to ');
+     }).join('. ')+'.';
+   }
+   let rangeTimer;
+   r.view.addSignalListener('atlasZoom',()=>{
+     clearTimeout(rangeTimer);
+     rangeTimer=setTimeout(describeRange,160);
+   });
+   describeRange();
    async function zoom(factor){
     try{
      for(const name of ['x','y']){
@@ -137,7 +156,10 @@ async function chart(parent,spec,onClick){
   }
  }catch{fallback();}
 }
-function kpistrip(rows,parent=main){const b=el('div','kpis');const avg=rows.length?Math.round(rows.reduce((a,p)=>a+p.Total,0)/rows.length):'—';const best=rows.slice().sort((a,b)=>b.Total-a.Total)[0];[[rows.length,'Pokémon forms',new Set(rows.map(p=>p.Dex)).size+' unique species'],[new Set(rows.flatMap(p=>p.types)).size,'Types represented','Dual types count toward both types'],[avg,'Average stat total','Mean across the filtered forms'],[best?best.Total:'—','Highest stat total',best?best.Name:'No matching Pokémon']].forEach(([v,l,d])=>{add(b,add(el('div','kpi'),el('small','',l),el('strong','',v),el('span','',d)));});parent.appendChild(b);}
+function kpistrip(rows,parent=main){const b=el('div','kpis');const avg=rows.length?Math.round(rows.reduce((a,p)=>a+p.Total,0)/rows.length):'—';const first=AtlasInsights.leaders(rows,'Total',1);
+const best=first[0]?.p;
+const names=first.length>2 ? first.length+' forms tied for first' : first.map(x=>x.p.Name).join(' & ');
+[[rows.length,'Pokémon forms',new Set(rows.map(p=>p.Dex)).size+' unique species'],[new Set(rows.flatMap(p=>p.types)).size,'Types represented','Dual types count toward both types'],[avg,'Average stat total','Mean across the filtered forms'],[best?best.Total:'—','Highest stat total',best?names:'No matching Pokémon']].forEach(([v,l,d])=>{add(b,add(el('div','kpi'),el('small','',l),el('strong','',v),el('span','',d)));});parent.appendChild(b);}
 
 let sceneName='Charizard',collectionExpanded=false;
 const sceneFeatured=['Charmander','Squirtle','Bulbasaur','Charizard','Pikachu','Blastoise','Venusaur','Gengar','Dragonite','Eevee','Lucario','Gardevoir','Mewtwo','Snorlax','Lapras','Scizor','Arcanine','Gyarados','Raichu','Vaporeon','Jolteon','Flareon'];
@@ -239,7 +261,167 @@ function finishSheet(panel) {
   });
 }
 
-function drawScene(scene) {
+let getPeers;
+let storyGroup = 'All', storyField = null, rankingField = 'Total';
+
+function statStory() {
+  if (!getPeers) getPeers = AtlasInsights.peerGroups(db.pokemon, stats);
+  const section = el('section', 'stat-story');
+  section.id = 'stat-story';
+  section.tabIndex = -1;
+  section.setAttribute('aria-labelledby', 'story-title');
+  const title = el('h2', '', 'Stat story');
+  title.id = 'story-title';
+  const picker = pokemonPicker('Choose a Pokémon', name => showcase.select(name), 'story-picker');
+  const groups = el('div', 'story-groups');
+  groups.setAttribute('role', 'group');
+  groups.setAttribute('aria-label', 'Comparison group');
+  const back = button('Back to stage ↑', () => {
+    main.querySelector('.scene-stage').focus({preventScroll: true});
+    window.scrollTo(0, 0);
+  }, 'story-back');
+  const top = add(el('div','story-head'), add(el('div','story-heading'), instrumentIcon('stats'), title),
+    picker, groups, back);
+  const rows = el('div', 'story-rows');
+  const count = el('span', 'story-count');
+  const chartTitle = add(el('div', 'story-subhead'), el('h3', '', 'Difference from median'), count);
+  const gapScale = el('div', 'story-scale');
+  const left = add(el('div', 'story-gaps'), chartTitle, gapScale, rows,
+    el('p','story-help','Select a stat to see its distribution.'));
+  const right = el('div', 'story-distribution');
+  const headline = el('h3');
+  const takeaway = el('p', 'story-readout');
+  const live = add(el('div','story-caption'), headline, takeaway);
+  live.setAttribute('aria-live', 'polite');
+  live.setAttribute('aria-atomic', 'true');
+  const plot = el('div', 'story-histogram');
+  const explore = button('', () => {
+    const i = Number(explore.dataset.index);
+    storyField = stats[i];
+    showStat(i);
+    controls[i].control.focus({preventScroll:true});
+  }, 'story-next');
+  const axis = add(el('div','story-axis'),el('span','','Forms by score'),explore);
+  const legend = el('div', 'story-legend');
+  const method = add(el('details','story-method'), el('summary','','How to read this chart'),
+    el('p','','Each form counts once, including the selected form. A type group includes dual types. These groups are independent of the collection filters below. The median is the middle score, or the mean of the two middle scores. Equal scores share a rank.'),
+    el('p','','Each bar counts forms in a 10-point range, starting at 0. The last range ends at 255. The highlighted bar contains the selected score. The dashed line marks the group median.'));
+  const table = el('table');
+  add(method, add(el('div','table-wrap'), table));
+  add(right, live, axis, plot, legend, method);
+  add(section, top, add(el('div','story-body'),left,right));
+  let current, model, selectedStat;
+  const controls = stats.map((key,i) => {
+    const bar = el('i');
+    const track = add(el('span','story-track'),bar);
+    const score = el('b'), delta = el('strong');
+    const control = button('', () => {
+      storyField = key;
+      showStat(i);
+    }, 'story-row stat-' + i);
+    add(control, el('span','',statLabels[key]), score, track, delta);
+    rows.append(control);
+    return {control, score, delta, bar};
+  });
+
+  function showStat(index) {
+    selectedStat = index;
+    controls.forEach(({control},i) => control.setAttribute('aria-pressed',String(i === index)));
+    const {field,score,median,gap,rank,tied,bins} = model.stats[index];
+    const name = current.Name;
+    right.className = 'story-distribution stat-' + index;
+    const difference = Math.abs(gap) + (Math.abs(gap) === 1 ? ' point' : ' points');
+    const relation = gap === 0 ? 'at the median' : difference + (gap > 0 ? ' above' : ' below') + ' the median';
+    headline.replaceChildren(el('span','', field), document.createTextNode(' is ' + relation + '.'));
+    const position = tied === 1 ? 'ranks #' : 'shares rank ';
+    const tie = tied === 1 ? '' : ' with ' + (tied - 1) + (tied === 2 ? ' other form' : ' other forms');
+    takeaway.textContent = name + ' ' + position + rank + ' of ' + model.size + tie + '.';
+    const ranks = model.stats.map(s => s.rank);
+    const best = Math.min(...ranks), worst = Math.max(...ranks);
+    const next = rank === best ? worst : best;
+    explore.hidden = best === worst;
+    explore.dataset.index = ranks.indexOf(next);
+    explore.textContent = (next === best ? 'Best' : 'Lowest') + ' rank · ' + statLabels[stats[ranks.indexOf(next)]] + ' #' + next + ' →';
+    legend.replaceChildren(el('span','story-key',name + ' · ' + score),
+      el('span','story-mid','Median · ' + median));
+    const ceiling = Math.ceil(Math.max(...bins) / 4) * 4;
+    plot.replaceChildren();
+    plot.setAttribute('role','img');
+    plot.setAttribute('aria-label', field + ' distribution by number of forms. ' +
+      name + ' scores ' + score + ', median ' + median + '. Counts are available under How to read this chart.');
+    [0, .5, 1].forEach(f => {
+      const line = add(el('div','story-guide'),el('span','',f * ceiling));
+      line.style.bottom = f * 100 + '%';
+      plot.append(line);
+    });
+    const body=el('tbody');
+    const caption=el('caption','',field + ' distribution');
+    bins.forEach((n,i) => {
+      const range = i*10 + '–' + Math.min(255, i*10 + 9);
+      const bin = el('div','story-bin');
+      const bar = el('i');
+      bar.style.height = n / ceiling * 100 + '%';
+      bin.title = range + ' · ' + n + (n === 1 ? ' form' : ' forms');
+      if (i === Math.floor(score/10)) bin.classList.add('is-score');
+      bin.append(bar);
+      if (i % 5 === 0) bin.append(el('small','',i * 10));
+      plot.append(bin);
+      body.append(add(el('tr'),el('th','',range),el('td','',n)));
+    });
+    const line = el('span','story-median');
+    line.style.left = (median + .5) / 260 * 100 + '%';
+    plot.append(line);
+    table.replaceChildren(caption, add(el('thead'),add(el('tr'),el('th','','Score'),el('th','','Forms'))),body);
+  }
+
+  function updateStats() {
+    model = getPeers(current,storyGroup);
+    count.textContent = model.size + ' forms';
+    const extent = Math.max(10, Math.ceil(Math.max(...model.stats.map(s=>Math.abs(s.gap))) / 10) * 10);
+    gapScale.replaceChildren(el('span','','Stat'),el('span','','Base'),
+      add(el('div'),el('span','','−'+extent),el('span','','0'),el('span','','+'+extent)),el('span','','Gap'));
+    model.stats.forEach(({field, score, median, gap},i) => {
+      const c = controls[i];
+      c.score.textContent = score;
+      c.delta.textContent = (gap > 0 ? '+' : gap < 0 ? '−' : '') + Math.abs(gap);
+      c.control.setAttribute('aria-label', field + ', base ' + score + ', median ' + median + ', gap ' + c.delta.textContent + '. Show distribution');
+      c.bar.style.width = Math.abs(gap) / extent * 50 + '%';
+      c.bar.style.left = Math.min(50,50 + gap / extent * 50) + '%';
+    });
+    // Start with the largest positive gap, or the largest deficit if none are positive.
+    const gaps = model.stats.map(s=>s.gap);
+    const initial = Math.max(...gaps) > 0 ? Math.max(...gaps) : Math.min(...gaps);
+    showStat(storyField ? stats.indexOf(storyField) : gaps.indexOf(initial));
+  }
+
+  function display(p) {
+    if (p === current) return;
+    current = p;
+    const portrait = image(p.Name);
+    portrait.alt = '';
+    picker.replaceChildren(portrait,el('span','',p.Name));
+    picker.setAttribute('aria-label', 'Change Pokémon, currently ' + p.Name);
+    const choices = ['All', 'Generation', ...p.types];
+    if (!choices.includes(storyGroup)) storyGroup = 'All';
+    groups.replaceChildren();
+    for (const group of choices) {
+      const label = group === 'All' ? 'All forms' : group === 'Generation' ?
+        'Gen ' + ['I','II','III','IV','V','VI'][p.Generation - 1] : group;
+      const item = button(label, () => {
+        storyGroup = group;
+        storyField = stats[selectedStat];
+        for (const other of groups.children) other.setAttribute('aria-pressed', String(other === item));
+        updateStats();
+      });
+      item.setAttribute('aria-pressed', String(group === storyGroup));
+      groups.append(item);
+    }
+    updateStats();
+  }
+  return {section, display};
+}
+
+function drawScene(scene, story) {
   const rows = sceneCollection();
   const familyOf = createFamilyIndex();
   const index = Math.max(0, rows.findIndex(p => p.Name === sceneName));
@@ -351,7 +533,13 @@ function drawScene(scene) {
     add(grid, add(el('div', 'stat-line stat-' + i), label, meter, value));
     return {key, value, fill};
   });
-  const statScale = el('div', 'sheet-scale', 'Bars and platform share a 0–255 scale.');
+  const jump = button('Stat story', () => {
+    story.display(current);
+    story.section.focus({preventScroll:true});
+    story.section.scrollIntoView({block:'start'});
+  }, 'sheet-link story-jump');
+  jump.setAttribute('aria-controls', 'stat-story');
+  const statScale = add(el('div', 'sheet-scale story-links'), el('span','','Bars & dial · 0–255'), jump);
   const weaknesses = el('div', 'scene-damage');
   const immunities = el('p', 'immunities');
   const lab = button('Type Lab', () => {
@@ -445,6 +633,7 @@ function drawScene(scene) {
   }
 
   function announce(p) {
+    story.display(p);
     if (!modal.open) {
       if (window.AtlasAudio?.available(p)) window.AtlasAudio.cry(p);
       $('#scene-announcer').textContent = `${p.Name}, ${p.types.join(' and ')}. Base stat total ${p.Total}.`;
@@ -453,6 +642,7 @@ function drawScene(scene) {
 
   showcase = window.AtlasShowcase.create(stage, rows, index, stats, display, detail, announce);
   display(current, index, true);
+  story.display(current);
 }
 
 function overview(){
@@ -461,10 +651,128 @@ function overview(){
  scene.setAttribute('aria-label','Pokémon forest showcase');
  scene.setAttribute('aria-roledescription','carousel');
  main.appendChild(scene);
- drawScene(scene);
- const insights=el('details','collection-insights');insights.open=collectionExpanded;const summary=el('summary','','Explore collection analytics');insights.appendChild(summary);insights.appendChild(el('p','meta','Type distribution, strength versus speed, rankings and collection filters.'));const content=el('div','collection-content');insights.appendChild(content);main.appendChild(insights);if(collectionExpanded)analyticsOverview(content);insights.addEventListener('toggle',()=>{if(insights.open===collectionExpanded)return;collectionExpanded=insights.open;content.replaceChildren();views.forEach(v=>v.finalize());views=[];chartObservers.forEach(o=>o.disconnect());chartObservers=[];if(insights.open){analyticsOverview(content);if(window.AtlasMotion)AtlasMotion.mount(content,'collection-analytics');}});
+ const story=statStory();
+ drawScene(scene,story);
+ main.append(story.section);
+ const insights=el('details','collection-insights');insights.open=collectionExpanded;const summary=el('summary','','Explore collection analytics');insights.appendChild(summary);insights.appendChild(el('p','meta','Filter the collection, explore shared Attack and Speed scores, or rank forms by any base stat.'));const content=el('div','collection-content');insights.appendChild(content);main.appendChild(insights);if(collectionExpanded)analyticsOverview(content);insights.addEventListener('toggle',()=>{if(insights.open===collectionExpanded)return;collectionExpanded=insights.open;content.replaceChildren();views.forEach(v=>v.finalize());views=[];chartObservers.forEach(o=>o.disconnect());chartObservers=[];if(insights.open){analyticsOverview(content);if(window.AtlasMotion)AtlasMotion.mount(content,'collection-analytics');}});
 }
-function analyticsOverview(parent){filterBar(parent);const rows=filtered();kpistrip(rows,parent);if(!rows.length){empty(parent,'No Pokémon match these filters. Try resetting them.');return;}const grids=el('div','panels');parent.appendChild(grids);const counts=types.map(t=>({Type:t,Count:rows.filter(p=>p.types.includes(t)).length})).filter(x=>x.Count).sort((a,b)=>b.Count-a.Count);const a=panel(grids,counts[0].Type+' is the most common type','Forms with two types contribute to both bars. Click a bar to filter.');chart(a,{height:360,data:{values:counts},mark:{type:'bar',cornerRadiusEnd:3,cursor:'pointer'},encoding:{x:{field:'Count',type:'quantitative',title:'Pokémon forms',scale:{zero:true}},y:{field:'Type',type:'nominal',sort:'-x',title:null},color:{condition:{test:'datum.Type === '+JSON.stringify(counts[0].Type),value:'#ffe09a'},value:'#68bdb9'},tooltip:[{field:'Type'},{field:'Count'}]}},d=>{if(d.Type){filters.type=d.Type;page=0;render();document.getElementById('f-type')?.focus({preventScroll:true});}});const b=panel(grids,'Find the balance between strength and speed','Drag to pan · scroll to zoom · double-click to reset · click a dot for its profile.');chart(b,{height:360,data:{values:rows},params:[{name:'atlasZoom',select:'interval',bind:'scales'},{name:'atlasHover',select:{type:'point',on:'pointerover',clear:'pointerout',fields:['Name']}}],mark:{type:'circle',cursor:'pointer'},encoding:{opacity:{condition:{param:'atlasHover',empty:false,value:1},value:.55},size:{condition:{param:'atlasHover',empty:false,value:140},value:55},x:{field:'Attack',type:'quantitative',scale:{zero:true},title:'Base Attack'},y:{field:'Speed',type:'quantitative',scale:{zero:true},title:'Base Speed'},color:{field:'Total',type:'quantitative',scale:{range:['#5391bb','#74ebd3','#ffe8a0']},legend:{title:'Stat total',orient:'bottom'}},tooltip:[{field:'Name'},{field:'Attack'},{field:'Speed'},{field:'Total'}]}},d=>detail(d.Name));const lead=panel(parent,'The heavy hitters','Top five forms by base stat total in the current selection.');const rank=el('div','ranking');rows.slice().sort((a,b)=>b.Total-a.Total).slice(0,5).forEach(p=>{const n=button('',()=>detail(p.Name),'rank-item');add(n,image(p.Name),el('strong','',p.Name),el('small','',p.Total+' base stat total'));rank.appendChild(n);});lead.appendChild(rank);note(parent,'Stats and matchups come from your uploaded workbook, which is a historical snapshot. Base stats describe potential; they do not predict a battle winner.');}
+function scatterPanel(grids, rows) {
+  const {points, groups} = AtlasInsights.coordinates(rows);
+  const shared = points.filter(p => p.Forms > 1);
+  const medianAttack = AtlasInsights.median(rows.map(p => p.Attack));
+  const medianSpeed = AtlasInsights.median(rows.map(p => p.Speed));
+  const high = rows.filter(p => p.Attack > medianAttack && p.Speed > medianSpeed).length;
+  const summary = rows.length === 1
+    ? rows[0].Name + ' has ' + medianAttack + ' Attack and ' + medianSpeed + ' Speed.'
+    : high + ' of ' + rows.length + ' forms exceed both medians · Attack ' + medianAttack + ' and Speed ' + medianSpeed + '.';
+  const box = panel(grids, 'Attack and Speed', summary);
+  // Leave room at the upper edge without implying that negative base stats exist.
+  const bounds = key => [0, Math.ceil((Math.max(...rows.map(p => p[key])) + 5) / 10) * 10];
+  const caption = shared.length
+    ? shared.length + ' shared ' + (shared.length === 1 ? 'point' : 'points') + ' · Larger dots group forms with identical scores. Select one to see every form.'
+    : 'Each dot represents one form. Select a dot to view its profile.';
+  const hint = el('p','scatter-hint',caption);
+  const explorer = el('div','scatter-explorer');
+  const result = el('div','scatter-result');
+  result.setAttribute('aria-live','polite');
+  const options = [['','Choose a shared point'], ...shared.map(p =>
+    [p.key, p.Attack + ' ATK · ' + p.Speed + ' SPE (' + p.Forms + ' forms)'])];
+  const dropdown = select(options,'',showGroup);
+  dropdown.setAttribute('aria-label','Shared Attack and Speed points');
+  function showGroup(key) {
+    result.replaceChildren();
+    dropdown.value = key;
+    if (!key) return;
+    const members = groups.get(key);
+    const list = el('div','scatter-list');
+    for (const p of members.slice().sort((a,b)=>b.Total-a.Total || a.Name.localeCompare(b.Name))) {
+      const portrait=image(p.Name);
+      portrait.alt='';
+      const pick=button('',()=>detail(p.Name));
+      add(pick,portrait,el('span','',p.Name),el('b','',p.Total));
+      list.append(pick);
+    }
+    const title = members.length + ' forms · ' + members[0].Attack + ' Attack · ' + members[0].Speed + ' Speed';
+    add(result,el('h3','',title),el('p','meta','Select a form to open its profile. Numbers show base stat totals.'),list);
+  }
+  if (shared.length) add(explorer, dropdown, result);
+  box.append(hint);
+  chart(box,{
+    height:360, data:{values:points},
+    params:[{name:'atlasZoom',select:'interval',bind:'scales'},
+      {name:'atlasHover',select:{type:'point',on:'pointerover',clear:'pointerout',fields:['key']}}],
+    mark:{type:'circle',cursor:'pointer',clip:true},
+    encoding:{
+      opacity:{condition:{param:'atlasHover',empty:false,value:1},value:.78},
+      size:{field:'Forms',type:'quantitative',scale:{domain:[1,8],range:[50,350],clamp:true},legend:null},
+      x:{field:'Attack',type:'quantitative',scale:{domain:bounds('Attack'),nice:false},axis:{tickCount:7,aria:false},title:'Base Attack'},
+      y:{field:'Speed',type:'quantitative',scale:{domain:bounds('Speed'),nice:false},axis:{tickCount:7,aria:false},title:'Base Speed'},
+      color:{field:'Average',type:'quantitative',scale:{range:['#5391bb','#74ebd3','#ffe8a0']},
+        legend:{title:'Mean stat total',orient:'bottom'}},
+      tooltip:[{field:'Label',title:'Selection'},{field:'Attack'},{field:'Speed'},{field:'Forms'},
+        {field:'Average',title:'Mean stat total',format:'.1f'},{field:'Lowest'},{field:'Highest'}]
+    }
+  },point=>{
+    const members=groups.get(point.key);
+    if (members.length===1) return detail(members[0].Name);
+    showGroup(point.key);
+    dropdown.focus({preventScroll:true});
+    explorer.scrollIntoView({block:'nearest'});
+  },{rows,columns:['Name','Attack','Speed','Total'],pick:row=>detail(row.Name)});
+  box.querySelector('.chart-data').before(explorer);
+  note(box,'Drag to pan, scroll to zoom or double-click to reset.');
+}
+
+function rankings(parent,rows) {
+  const box=panel(parent,'Top performers','Ranks 1–5 in this selection. Equal scores share a rank, including ties at the cutoff.');
+  const list=el('div','ranking');
+  list.setAttribute('aria-live','polite');
+  const choose=select(['Total',...stats].map(s=>[s,s==='Total'?'Base stat total':s]),rankingField,draw);
+  choose.setAttribute('aria-label','Rank forms by');
+  box.querySelector('h2').after(choose);
+  box.classList.add('form-leaders');
+  box.append(list);
+  function draw(key) {
+    rankingField=key;
+    const ranked=AtlasInsights.leaders(rows,key);
+    list.replaceChildren();
+    for(const {p,rank} of ranked){
+      const n=button('',()=>detail(p.Name),'rank-item');
+      const portrait=image(p.Name);
+      portrait.alt='';
+      add(n,el('span','rank-place','#'+rank),portrait,el('strong','',p.Name),
+        el('small','',p[key]+' '+(key==='Total'?'base stat total':statLabels[key])));
+      list.append(n);
+    }
+  }
+  draw(rankingField);
+}
+
+function analyticsOverview(parent) {
+  filterBar(parent);
+  const rows=filtered();
+  kpistrip(rows,parent);
+  if(!rows.length){empty(parent,'No Pokémon match these filters. Try resetting them.');return;}
+  const grids=el('div','panels');
+  parent.appendChild(grids);
+  const counts=types.map(t=>({Type:t,Count:rows.filter(p=>p.types.includes(t)).length}))
+    .filter(x=>x.Count).sort((a,b)=>b.Count-a.Count);
+  const common=counts.filter(t=>t.Count===counts[0].Count);
+  const title=common.length===1 ? common[0].Type+' is the most common type' :
+    common.length===2 ? common[0].Type+' and '+common[1].Type+' tie for first' :
+    common.length+' types tie for first';
+  const a=panel(grids,title,'Forms with two types contribute to both bars. Select a bar to filter.');
+  chart(a,{height:360,data:{values:counts},mark:{type:'bar',cornerRadiusEnd:3,cursor:'pointer'},
+    encoding:{x:{field:'Count',type:'quantitative',title:'Pokémon forms',axis:{tickCount:6,tickMinStep:1},scale:{zero:true}},
+      y:{field:'Type',type:'nominal',sort:'-x',title:null},
+      color:{condition:{test:'datum.Count === '+counts[0].Count,value:'#ffe09a'},value:'#68bdb9'},
+      tooltip:[{field:'Type'},{field:'Count'}]}},d=>{
+        filters.type=d.Type;page=0;render();document.getElementById('f-type')?.focus({preventScroll:true});
+      });
+  scatterPanel(grids,rows);
+  rankings(parent,rows);
+  note(parent,'The workbook is a historical snapshot. Base stats describe potential and do not predict a battle winner.');
+}
 function card(p){const c=el('article','card');const open=button('',()=>detail(p.Name),'card-open');open.setAttribute('aria-label','View '+p.Name);const art=add(el('div','art'),el('span','number','#'+String(p.Dex).padStart(3,'0')),image(p.Name));art.style.setProperty('--tint',(colors[p.types[0]]||'#2379a8')+'15');add(open,art,add(el('div','card-body'),el('h3','',p.Name),tags(p)));const pinned=selected.includes(p.Name);if(pinned)c.classList.add('is-pinned');const compare=button(pinned?'Pinned':'Pin to compare',()=>togglePin(p.Name),'pin-button'+(pinned?' selected':''));compare.setAttribute('aria-pressed',String(pinned));compare.setAttribute('aria-label',(pinned?'Unpin ':'Pin ')+p.Name+' for comparison');add(c,open,add(el('div','card-bottom'),add(el('span'),el('span','meta','TOTAL '),el('b','',p.Total)),compare));return c;}
 function pager(parent,current,total,fn){const p=el('div','pager');const prev=button('Previous',()=>fn(current-1));prev.disabled=current===0;const next=button('Next',()=>fn(current+1));next.disabled=current+1>=total;add(p,prev,el('span','meta','Page '+(current+1)+' of '+Math.max(1,total)),next);parent.appendChild(p);}
 function pokedex(){heading('Meet your next partner.','Search the collection, inspect base stats and add up to three forms to compare.');filterBar();const rows=filtered();page=clampPage(page,rows.length,24);main.appendChild(el('p','meta',rows.length+(rows.length===1?' form · ':' forms · ')+new Set(rows.map(p=>p.Dex)).size+' unique species · Showing '+(rows.length?page*24+1:0)+'–'+Math.min((page+1)*24,rows.length)));const cards=el('div','cards');rows.slice(page*24,(page+1)*24).forEach(p=>cards.appendChild(card(p)));main.appendChild(cards);if(!rows.length)empty(cards,'No Pokémon found. Try a different name or reset your filters.');if(rows.length>24)pager(main,page,Math.ceil(rows.length/24),p=>{page=p;render();main.scrollIntoView();});}
@@ -621,7 +929,7 @@ function setupInteractions(){const live=el('div','sr-only');live.id='scene-annou
   if (editing || !showcase || modal.open || palette.open || e.defaultPrevented ||
       e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    if (e.target.closest('.collection-insights, nav')) return;
+    if (e.target.closest('.collection-insights, .stat-story, nav')) return;
     e.preventDefault();
     showcase.go(e.key === 'ArrowRight' ? 1 : -1);
   }
