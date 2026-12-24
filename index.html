@@ -1,26 +1,9 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pokémon Atlas | Trainer's research lab</title><link rel="stylesheet" href="src/styles.css?v=3793df8289c4"><link rel="stylesheet" href="src/glass.css?v=09474390c1ab"></head><body>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pokémon Atlas | Trainer's research lab</title><link rel="stylesheet" href="src/styles.css?v=3793df8289c4"><link rel="stylesheet" href="src/glass.css?v=70999478b3fe"></head><body>
 <div id="app">
 <header class="topbar"><a class="brand" href="#" aria-label="Pokémon Atlas home"><span class="pokeball small"></span><span>POKÉMON <b>ATLAS</b><small>THE TRAINER’S RESEARCH LAB</small></span></a><div class="edition">FIELD GUIDE <b>GEN I — VI</b></div></header>
-<button id="glass-choice" type="button" title="Override reduced transparency for Pokémon Atlas only">Use glass</button>
-<script>
-(() => {
-  const button = document.getElementById('glass-choice');
-  const key = 'atlas.useGlass';
-  function apply(enabled) {
-    document.documentElement.classList.toggle('atlas-glass', enabled);
-    button.textContent = enabled ? 'Use system transparency' : 'Use glass';
-  }
-  try { apply(localStorage.getItem(key) === '1'); } catch { apply(false); }
-  button.addEventListener('click', () => {
-    const enabled = !document.documentElement.classList.contains('atlas-glass');
-    apply(enabled);
-    try { localStorage.setItem(key, enabled ? '1' : '0'); } catch { /* Session only */ }
-  });
-})();
-</script>
 <nav id="nav" aria-label="Main navigation"></nav>
 <main id="main"><div class="loading"><span class="pokeball"></span><h1>Opening your Pokédex…</h1><p id="load-status">Loading your Pokémon collection.</p></div></main>
 <footer><span>DATA: pokemon.xlsx · Snapshot: 22 Nov 2026 · Forms counted separately</span><span>Artwork: Pokémon Database · Pokémon © Nintendo / Creatures / GAME FREAK</span></footer>
 </div><dialog id="detail" aria-label="Pokémon details"></dialog>
-<script src="src/data-snapshot.js?v=5dc072410455"></script><script type="application/json" data-chart-src="src/vendor/vega.min.js?v=e432c751a636"></script><script type="application/json" data-chart-src="src/vendor/vega-lite.min.js?v=cd32314b1e76"></script><script type="application/json" data-chart-src="src/vendor/vega-embed.min.js?v=072c054f2a63"></script><script src="src/images.js?v=4c32d6f28e41"></script><script src="src/animated-images.js?v=3a994c5577b7"></script><script src="src/motion.js?v=25987e61ccb4"></script><script src="src/cries.js?v=9cfb5d6d0d2e"></script><script src="src/audio.js?v=5681795e5982"></script><script src="src/showcase.js?v=7aab361dd9aa"></script><script src="src/app.js?v=d5cef10637c6"></script></body></html>
+<script src="src/data-snapshot.js?v=5dc072410455"></script><script type="application/json" data-chart-src="src/vendor/vega.min.js?v=e432c751a636"></script><script type="application/json" data-chart-src="src/vendor/vega-lite.min.js?v=cd32314b1e76"></script><script type="application/json" data-chart-src="src/vendor/vega-embed.min.js?v=072c054f2a63"></script><script src="src/images.js?v=4c32d6f28e41"></script><script src="src/animated-images.js?v=3a994c5577b7"></script><script src="src/motion.js?v=25987e61ccb4"></script><script src="src/cries.js?v=9cfb5d6d0d2e"></script><script src="src/audio.js?v=5681795e5982"></script><script src="src/showcase.js?v=7aab361dd9aa"></script><script src="src/app.js?v=4fa927f02dab"></script></body></html>

@@ -596,7 +596,25 @@ function openPalette(onSelect=detail,includes=()=>true,label='Quick find a Poké
  palette.showModal();
  paletteInput.focus();
 }
-function setupInteractions(){const live=el('div','sr-only');live.id='scene-announcer';live.setAttribute('role','status');live.setAttribute('aria-live','polite');document.body.appendChild(live);window.addEventListener('atlas-motion-change',syncSceneMotion);const actions=el('div','header-actions');const quick=button('Quick find',quickFind,'quick-find');quick.setAttribute('aria-label','Quick find');quick.setAttribute('aria-keyshortcuts','/');const motion=button('Motion on',()=>{},'motion-toggle');const sound=button('Sound on',()=>{},'sound-toggle');add(actions,quick,motion,sound);if(window.AtlasAudio)AtlasAudio.initialize(sound);$('.topbar').insertBefore(nav,$('.edition'));$('.topbar').insertBefore(actions,$('.edition'));if(window.AtlasMotion)AtlasMotion.initialize(motion);
+function glassSwitch() {
+  const key = 'atlas.useGlass';
+  const control = button('Glass', () => {
+    const enabled = control.getAttribute('aria-checked') !== 'true';
+    apply(enabled);
+    try { localStorage.setItem(key, enabled ? '1' : '0'); } catch { /* Keep the session choice. */ }
+  }, 'glass-switch');
+  control.setAttribute('role', 'switch');
+  function apply(enabled) {
+    document.documentElement.classList.toggle('atlas-solid', !enabled);
+    control.setAttribute('aria-checked', String(enabled));
+    control.title = enabled ? 'Turn off glass transparency' : 'Turn on glass transparency';
+  }
+  let enabled = true;
+  try { enabled = localStorage.getItem(key) !== '0'; } catch { /* Storage unavailable. */ }
+  apply(enabled);
+  return control;
+}
+function setupInteractions(){const live=el('div','sr-only');live.id='scene-announcer';live.setAttribute('role','status');live.setAttribute('aria-live','polite');document.body.appendChild(live);window.addEventListener('atlas-motion-change',syncSceneMotion);const actions=el('div','header-actions');const quick=button('Quick find',quickFind,'quick-find');quick.setAttribute('aria-label','Quick find');quick.setAttribute('aria-keyshortcuts','/');const motion=button('Motion on',()=>{},'motion-toggle');const sound=button('Sound on',()=>{},'sound-toggle');add(actions,quick,glassSwitch(),motion,sound);if(window.AtlasAudio)AtlasAudio.initialize(sound);$('.topbar').insertBefore(nav,$('.edition'));$('.topbar').insertBefore(actions,$('.edition'));if(window.AtlasMotion)AtlasMotion.initialize(motion);
  palette=el('dialog','command-palette');palette.id='quick-find';palette.setAttribute('aria-label','Quick find a Pokémon');const top=el('div','palette-top');paletteInput=el('input');paletteInput.type='search';paletteInput.placeholder='Find any Pokémon…';paletteInput.setAttribute('aria-label','Quick find Pokémon by name or number');paletteInput.setAttribute('autocomplete','off');add(top,paletteInput,button('Close',()=>palette.close()));paletteResults=el('div','palette-results');add(palette,top,el('p','palette-help','Type a name or Pokédex number · use Up / Down and Enter · Escape to close'),paletteResults);document.body.appendChild(palette);paletteInput.addEventListener('input',renderPalette);
  palette.addEventListener('keydown',e=>{const matches=[...paletteResults.querySelectorAll('button')];if((e.key==='ArrowDown'||e.key==='ArrowUp')&&matches.length){e.preventDefault();paletteIndex=paletteIndex<0?(e.key==='ArrowDown'?0:matches.length-1):(paletteIndex+(e.key==='ArrowDown'?1:-1)+matches.length)%matches.length;matches[paletteIndex].focus();}else if(e.key==='Enter'&&document.activeElement===paletteInput&&matches.length){e.preventDefault();matches[0].click();}});
  document.addEventListener('keydown',e=>{const editing=e.target.closest&&e.target.closest('input,select,textarea,[contenteditable=true]');if(e.key==='/'&&!editing&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();quickFind();return;}
