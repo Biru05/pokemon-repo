@@ -545,7 +545,7 @@ footer { color: var(--muted); }
 .scenic-overview .sheet-actions button { text-shadow: none; }
 
 /* Keep the same navigation across tabs when the browser requests more contrast. */
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+@media (prefers-contrast: more) {
   .trail-thumbs, .compare-dock, dialog {
     --glass-filter: none;
     --surface: #102a38;
@@ -634,14 +634,36 @@ footer { color: var(--muted); }
 .matrix button { font-size: 13px; min-height: 36px; }
 .matrix button[aria-pressed=true] { box-shadow: inset 0 -4px var(--gold); }
 .matrix button:focus-visible { outline: 3px solid white; outline-offset: -3px; }
+#glass-choice { display: none; }
+@media (prefers-reduced-transparency: reduce) and (forced-colors: none) {
+  #glass-choice {
+    position: relative;
+    z-index: 2;
+    display: block;
+    margin: 16px auto 0;
+    padding: 9px 16px;
+    background: #0a2331;
+    color: var(--gold);
+    border: 1px solid #87a5b3;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+}
 @media (prefers-reduced-transparency: reduce) {
-  #app, dialog { --pane-filter: none; --glass-filter: none; }
-  .topbar, .stage-nav, .research-sheet, .scene-stage::after,
-  main:not(.scenic-overview) :is(.card,.pick,.panel,.filters,.empty,.evo-node),
-  main:not(.scenic-overview) :is(.card,.evo-node):is(:hover,:focus-within) {
+  :root:not(.atlas-glass) :is(.trail-thumbs, .compare-dock, dialog) {
+    --surface: #102a38;
+    --optic: #0a212e;
+    --glaze: linear-gradient(transparent,transparent);
+  }
+  :root:not(.atlas-glass) .compact-stats { background: #0b222e; }
+  :root:not(.atlas-glass) :is(#app, dialog) { --pane-filter: none; --glass-filter: none; }
+  :root:not(.atlas-glass) :is(.topbar, .stage-nav, .research-sheet,
+    main:not(.scenic-overview) :is(.card,.pick,.panel,.filters,.empty,.evo-node),
+    main:not(.scenic-overview) :is(.card,.evo-node):is(:hover,:focus-within)),
+  :root:not(.atlas-glass) .scene-stage::after {
     background: #0a2331;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
-  .dial-reflections, .sheet-reflection { display: none; }
+  :root:not(.atlas-glass) :is(.dial-reflections, .sheet-reflection) { display: none; }
 }

@@ -1,7 +1,24 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pokémon Atlas | Trainer's research lab</title><link rel="stylesheet" href="src/styles.css?v=3793df8289c4"><link rel="stylesheet" href="src/glass.css?v=b3a8b980e61b"></head><body>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pokémon Atlas | Trainer's research lab</title><link rel="stylesheet" href="src/styles.css?v=3793df8289c4"><link rel="stylesheet" href="src/glass.css?v=09474390c1ab"></head><body>
 <div id="app">
 <header class="topbar"><a class="brand" href="#" aria-label="Pokémon Atlas home"><span class="pokeball small"></span><span>POKÉMON <b>ATLAS</b><small>THE TRAINER’S RESEARCH LAB</small></span></a><div class="edition">FIELD GUIDE <b>GEN I — VI</b></div></header>
+<button id="glass-choice" type="button" title="Override reduced transparency for Pokémon Atlas only">Use glass</button>
+<script>
+(() => {
+  const button = document.getElementById('glass-choice');
+  const key = 'atlas.useGlass';
+  function apply(enabled) {
+    document.documentElement.classList.toggle('atlas-glass', enabled);
+    button.textContent = enabled ? 'Use system transparency' : 'Use glass';
+  }
+  try { apply(localStorage.getItem(key) === '1'); } catch { apply(false); }
+  button.addEventListener('click', () => {
+    const enabled = !document.documentElement.classList.contains('atlas-glass');
+    apply(enabled);
+    try { localStorage.setItem(key, enabled ? '1' : '0'); } catch { /* Session only */ }
+  });
+})();
+</script>
 <nav id="nav" aria-label="Main navigation"></nav>
 <main id="main"><div class="loading"><span class="pokeball"></span><h1>Opening your Pokédex…</h1><p id="load-status">Loading your Pokémon collection.</p></div></main>
 <footer><span>DATA: pokemon.xlsx · Snapshot: 22 Nov 2026 · Forms counted separately</span><span>Artwork: Pokémon Database · Pokémon © Nintendo / Creatures / GAME FREAK</span></footer>
