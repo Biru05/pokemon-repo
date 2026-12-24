@@ -185,6 +185,12 @@ main.scenic-overview { --gold: #ffe09a; --frost: #d1e2e7; }
 .trail-heading::before { background: linear-gradient(90deg,transparent,#c1fff955,transparent); }
 .compact-stats { border-radius: 15px; background: var(--glaze),#061b28e6; box-shadow: var(--shadow); }
 
+/* Use the platform UI typeface for both the glass panel and SVG dial. */
+.research-sheet, .meter text {
+  font-family: system-ui, "Segoe UI", sans-serif;
+}
+.meter text { font-weight: 650; letter-spacing: .055em; }
+
 /* A broad reflection travels with the pointer. The text and blur stay fixed. */
 .research-sheet {
   isolation: isolate;
@@ -192,7 +198,7 @@ main.scenic-overview { --gold: #ffe09a; --frost: #d1e2e7; }
   --optic: var(--pane-tint);
   --glass-filter: var(--pane-filter);
   background: var(--pane-light),var(--optic);
-  text-shadow: 0 1px 3px #001521c9;
+  text-shadow: 0 1px 2px #0015218c;
   color: var(--ink);
 }
 .sheet-reflection {
@@ -219,15 +225,15 @@ main.scenic-overview { --gold: #ffe09a; --frost: #d1e2e7; }
   align-items: center;
   gap: 9px;
 }
-.sheet-heading h2 { font-size: 17px; font-weight: 680; letter-spacing: -.035em; }
+.sheet-heading h2 { font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
 .research-sheet > .sheet-heading h2 { font-size: 23px; }
 .instrument-icon { flex: none; width: 18px; height: 18px; color: var(--aqua); }
 .research-sheet > .sheet-heading .instrument-icon { width: 22px; height: 22px; }
 .sheet-total { gap: 8px; }
 .sheet-total span { text-transform: uppercase; letter-spacing: .11em; font-size: 11px; font-weight: 650; }
 .stat-total { color: var(--gold); text-shadow: 0 0 18px #ffc65636; }
-.stat-line { font-size: 14px; font-weight: 540; }
-.stat-line b { font-size: 15px; }
+.stat-line { font-size: 14px; font-weight: 500; }
+.stat-line b { font-size: 15px; font-weight: 600; }
 .stat-meter, .track {
   background: #e6f8ff21;
   box-shadow: inset 0 1px 2px #01152270, 0 1px 0 #fbffff18;
@@ -237,7 +243,11 @@ main.scenic-overview { --gold: #ffe09a; --frost: #d1e2e7; }
   box-shadow: 0 0 8px color-mix(in srgb,var(--stat,var(--aqua)) 32%,transparent);
 }
 .stat-meter i { height: 8px; }
-.sheet-scale, .research-sheet .sheet-note { color: #f0f8fa; }
+.sheet-scale, .research-sheet .sheet-note, .research-sheet .immunities {
+  font-weight: 400;
+  color: #f0f8fa;
+  text-shadow: 0 1px 2px #001521a6;
+}
 .sheet-section { border-color: #dfffff38; }
 .sheet-link { color: var(--gold); background: transparent; }
 .sheet-link::after {
